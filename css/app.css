@@ -554,7 +554,7 @@ img {
   padding: 0 10px;
 }
 
-/* ---------- Le meuble à casiers ---------- */
+/* ---------- Le meuble à casiers (vue de face, colonnes réglées dans « Disposition ») ---------- */
 .cabinet {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -562,12 +562,6 @@ img {
   padding: 8px;
   border-radius: 12px;
   background: var(--frame);
-}
-
-@media (min-width: 520px) {
-  .cabinet {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 .drawer {
@@ -642,6 +636,187 @@ img {
 .drawer.is-active {
   outline: 3px solid var(--bleu);
   outline-offset: 1px;
+}
+
+/* Cases sans casier : l'armoire garde sa forme réelle. */
+.drawer-hole {
+  min-height: 112px;
+  border-radius: 6px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.3);
+}
+
+/* Tiroirs serrés (3 à 6 colonnes) */
+.cabinet.is-dense {
+  gap: 6px;
+  padding: 6px;
+}
+
+.cabinet.is-dense > .drawer-hole {
+  min-height: 58px;
+  border-radius: 5px;
+}
+
+.drawer.is-dense {
+  gap: 4px;
+  padding: 7px 2px 6px;
+  border-radius: 5px;
+}
+
+.drawer.is-dense .ctag-num {
+  font-size: 1.3rem;
+  padding: 2px 6px 1px;
+  min-width: 1.5em;
+}
+
+.drawer.is-dense .drawer-handle {
+  width: 52%;
+  height: 4px;
+}
+
+.drawer.is-dense .drawer-meta {
+  font-size: 0.72rem;
+  line-height: 1.15;
+}
+
+.drawer.is-dense .drawer-flag {
+  top: -5px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 0.68rem;
+  z-index: 1;
+}
+
+/* Petits tiroirs (7 colonnes et plus, ou aperçu de l'accueil) : numéro et alerte */
+.cabinet.is-mini {
+  gap: 4px;
+  padding: 5px;
+  border-radius: 10px;
+}
+
+.cabinet.is-mini > .drawer-hole {
+  min-height: 30px;
+  border-radius: 4px;
+}
+
+.drawer.is-mini {
+  gap: 0;
+  padding: 4px 2px;
+  border-radius: 4px;
+  border-top-width: 1px;
+  border-bottom-width: 2px;
+}
+
+.drawer.is-mini .ctag {
+  border-width: 1.5px;
+  border-radius: 3px;
+}
+
+.drawer.is-mini .ctag-num {
+  font-size: 0.98rem;
+  padding: 2px 4px 1px;
+  min-width: 1.4em;
+}
+
+.cabinet.is-narrow .drawer.is-mini .ctag-num {
+  font-size: 0.78rem;
+  padding: 1px 2px 0;
+  min-width: 0;
+}
+
+.drawer.is-mini.is-empty .ctag {
+  opacity: 0.55;
+}
+
+.drawer.is-mini .drawer-flag {
+  top: -4px;
+  right: -3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 0.6rem;
+  z-index: 1;
+}
+
+/* ---------- Réglage de la disposition ---------- */
+.layout-size {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+}
+
+.layout-grid {
+  display: grid;
+  gap: 5px;
+  padding: 6px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: var(--frame);
+}
+
+.layout-cell {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 3 / 2;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--drawer-edge);
+  border-radius: 4px;
+  background: var(--drawer);
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--font-stencil);
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.layout-grid.is-square .layout-cell {
+  aspect-ratio: 1;
+}
+
+.layout-cell.is-hole {
+  background: transparent;
+  border: 1.5px dashed rgba(255, 255, 255, 0.35);
+}
+
+.layout-cell.is-new {
+  background: transparent;
+  color: var(--label);
+  border: 1.5px dashed var(--label);
+}
+
+.layout-cell.is-selected {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--signal);
+  outline-offset: 1px;
+}
+
+.layout-out {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.layout-out .layout-cell {
+  width: 56px;
+  font-size: 1.15rem;
+  border: 1.5px solid var(--line);
 }
 
 /* ---------- Listes ---------- */
@@ -1356,31 +1531,6 @@ input[type='checkbox'] {
   padding: 6px;
 }
 
-.capture {
-  display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: 12px;
-  align-items: center;
-}
-
-.capture .thumb {
-  width: 120px;
-  height: 120px;
-}
-
-.capture-actions {
-  display: grid;
-  gap: 8px;
-}
-
-.detected {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.92rem;
-  color: var(--ink-2);
-}
-
 .results-bar {
   position: sticky;
   bottom: calc(var(--tabbar-h) + var(--safe-b) + 8px);
@@ -1464,30 +1614,6 @@ input[type='checkbox'] {
   background: var(--tole-2);
   color: var(--ink-2);
   text-decoration: line-through;
-}
-
-.compare {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.compare figure {
-  margin: 0;
-  display: grid;
-  gap: 4px;
-}
-
-.compare figcaption {
-  font-size: 0.8rem;
-  color: var(--ink-2);
-  font-weight: 600;
-}
-
-.compare .thumb {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
 }
 
 /* ---------- Comptage d'inventaire ---------- */

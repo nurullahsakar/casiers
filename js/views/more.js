@@ -57,7 +57,7 @@ export async function moreView() {
     section('Données', h('div', { class: 'list' },
       linkRow('#/sauvegarde', 'download', 'Sauvegarde et tableur', repo.meta('lastExport') ? `Dernière sauvegarde le ${formatDate(repo.meta('lastExport'))}` : 'Aucune sauvegarde pour l’instant'),
       linkRow('#/guide-photo', 'camera', 'Bien photographier les pièces', 'Fond, lumière, gabarit à imprimer'),
-      linkRow('#/plus/casiers', 'edit', 'Gérer les casiers', 'Ajouter, renommer, retirer')
+      linkRow('#/plus/casiers', 'edit', 'Gérer les casiers', 'Disposition, noms, ajout, retrait')
     )),
     section('Affichage', h('div', { class: 'list' }, h('div', { class: 'kv' }, h('label', { for: 'theme' }, 'Thème'), Object.assign(themeSel, { id: 'theme', style: 'width:auto' })))),
     section('À propos', h('div', { class: 'list notes' },
@@ -189,6 +189,9 @@ export function casiersSettingsView() {
   };
   return h('div', null,
     topbar('Gérer les casiers', { back: '#/plus', sub: 'Numéro et nom affichés sur les étiquettes' }),
+    h('div', { class: 'list', style: { marginBottom: '14px' } },
+      linkRow('#/casiers/disposition', 'grid', 'Disposition de l’armoire', (({ cols, rows }) => `${cols} colonne${cols > 1 ? 's' : ''} × ${rows} ligne${rows > 1 ? 's' : ''}, place de chaque casier`)(repo.layout()))
+    ),
     h('div', { class: 'list' }, list.map((c) => {
       const count = repo.partsInCasier(c.id).length;
       const label = h('input', { type: 'text', value: c.label || '', placeholder: 'Nom (facultatif)', 'aria-label': `Nom du casier ${c.number}`, autocomplete: 'off' });

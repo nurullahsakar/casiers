@@ -4,32 +4,65 @@ import { topbar, section, partRow } from '../components.js';
 import { thumb } from '../photo.js';
 import { stockStatus, qtyIn } from '../core/stock.js';
 import { plural, splitRefs } from '../core/text.js';
+import { positionLabel } from '../core/layout.js';
 import { rerender, navigate, goBack } from '../router.js';
 
-/** Un tiroir du meuble : porte-étiquette, poignée, contenu et alertes. */
-export function drawer(casier, { active = false } = {}) {
+/**
+ * Un tiroir du meuble : porte-étiquette, poignée, contenu et alertes.
+ * size : 'regular' (grands tiroirs), 'dense' (3 à 6 colonnes), 'mini' (numéro et alerte seulement).
+ */
+export function drawer(casier, { active = false, size = 'regular' } = {}) {
   const parts = repo.partsInCasier(casier.id);
   const alerts = parts.filter((p) => !p.obsolete && stockStatus(p) !== 'ok');
   const ruptures = alerts.filter((p) => stockStatus(p) === 'rupture').length;
   const pieces = parts.reduce((s, p) => s + qtyIn(p, casier.id), 0);
+  const meta = !parts.length
+    ? 'Vide'
+    : size === 'regular'
+      ? `${plural(parts.length, 'réf.', 'réf.')}, ${plural(pieces, 'pièce', 'pièces')}`
+      : plural(parts.length, 'réf.', 'réf.');
   return h('a', {
-    class: ['drawer', active && 'is-active'],
+    class: ['drawer', size !== 'regular' && `is-${size}`, !parts.length && 'is-empty', active && 'is-active'],
     href: `#/casier/${casier.id}`,
-    'aria-label': `Casier ${casier.number}${casier.label ? ', ' + casier.label : ''} : ${plural(parts.length, 'référence', 'références')}${alerts.length ? `, ${alerts.length} en alerte` : ''}`,
+    title: casier.label || null,
+    'aria-label': `Casier ${casier.number}${casier.label ? ', ' + casier.label : ''} : ${parts.length ? plural(parts.length, 'référence', 'références') : 'vide'}${alerts.length ? `, ${alerts.length} en alerte` : ''}`,
   },
     alerts.length ? h('span', { class: ['drawer-flag', ruptures && 'is-red'], 'aria-hidden': 'true' }, String(alerts.length)) : null,
     h('span', { class: 'ctag', 'aria-hidden': 'true' }, h('span', { class: 'ctag-num' }, String(casier.number))),
-    h('span', { class: 'drawer-handle', 'aria-hidden': 'true' }),
-    casier.label ? h('span', { class: 'drawer-label' }, casier.label) : null,
-    h('span', { class: 'drawer-meta' }, parts.length ? `${plural(parts.length, 'réf.', 'réf.')}, ${plural(pieces, 'pièce', 'pièces')}` : 'Vide')
+    size === 'mini' ? null : h('span', { class: 'drawer-handle', 'aria-hidden': 'true' }),
+    casier.label && size === 'regular' ? h('span', { class: 'drawer-label' }, casier.label) : null,
+    size === 'mini' ? null : h('span', { class: 'drawer-meta' }, meta)
   );
 }
 
+/** L'armoire vue de face, selon la disposition réglée. compact : aperçu de l'accueil. */
+export function cabinetGrid({ compact = false } = {}) {
+  const { cols, rows } = repo.layout();
+  const { grid } = repo.arrangement();
+  const size = cols >= 7 || (compact && cols * rows > 20) ? 'mini' : cols >= 3 ? 'dense' : 'regular';
+  return h('div', {
+    class: ['cabinet', size !== 'regular' && `is-${size}`, cols >= 9 && 'is-narrow'],
+    style: { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` },
+  }, grid.flat().map((c) => (c ? drawer(c, { size }) : h('span', { class: 'drawer-hole', 'aria-hidden': 'true' }))));
+}
+
 export function casiersView() {
+  const { cols, rows } = repo.layout();
+  const { unplaced } = repo.arrangement();
   return h('div', null,
-    topbar('Casiers', { back: '#/', actions: [h('a', { class: 'icon-btn', href: '#/plus/casiers', 'aria-label': 'Gérer les casiers' }, icon('edit'))] }),
-    h('p', { class: 'lead', style: { marginBottom: '12px' } }, 'Touchez un casier pour voir son contenu, ajouter des pièces ou recompter.'),
-    h('div', { class: 'cabinet' }, repo.casiers().map((c) => drawer(c)))
+    topbar('Casiers', { back: '#/', sub: `${plural(repo.casiers().length, 'casier', 'casiers')}, ${cols} colonne${cols > 1 ? 's' : ''} × ${rows} ligne${rows > 1 ? 's' : ''}` }),
+    h('p', { class: 'lead', style: { marginBottom: '12px' } }, 'Vue de face. Touchez un casier pour voir son contenu, ajouter des pièces ou recompter.'),
+    h('div', { class: 'row-actions', style: { marginBottom: '14px' } },
+      h('a', { class: 'btn btn-sm', href: '#/casiers/disposition' }, icon('grid'), 'Disposition'),
+      h('a', { class: 'btn btn-sm', href: '#/plus/casiers' }, icon('edit'), 'Gérer')
+    ),
+    cabinetGrid(),
+    unplaced.length
+      ? section(`Hors de l’armoire (${unplaced.length})`, [
+          h('div', { class: 'cabinet is-dense', style: { gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' } }, unplaced.map((c) => drawer(c, { size: 'dense' }))),
+          h('p', { class: 'hint', style: { marginTop: '8px' } }, 'Ces casiers n’ont pas de place dans la grille : agrandissez-la dans « Disposition ».'),
+        ])
+      : null
   );
 }
 
@@ -62,11 +95,13 @@ export async function casierView({ id }) {
   };
 
   const counted = parts.map((p) => p.countedAt).filter(Boolean).sort()[0];
+  // La place n'est affichée qu'une fois la disposition réglée par l'utilisateur.
+  const where = repo.meta('layout') ? positionLabel(repo.arrangement().pos.get(id)) : null;
 
   return h('div', null,
     topbar(`Casier ${casier.number}`, {
       back: '#/casiers',
-      sub: [casier.label, casier.notes].filter(Boolean).join(' – ') || null,
+      sub: [where, casier.label, casier.notes].filter(Boolean).join(' – ') || null,
       actions: [h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Renommer le casier', onclick: edit }, icon('edit'))],
     }),
     h('div', { class: 'row-actions' },

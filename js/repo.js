@@ -4,6 +4,7 @@
 import { idb } from './db.js';
 import { applyDelta, setQty } from './core/stock.js';
 import { normalize } from './core/text.js';
+import { arrange, byNumber, normalizeLayout } from './core/layout.js';
 
 export const uid = () =>
   globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
@@ -167,12 +168,18 @@ export const repo = {
   },
 
   /* ---------- Casiers ---------- */
-  casiers: () => [...state.casiers.values()].sort((a, b) => Number(a.number) - Number(b.number)),
+  casiers: () => [...state.casiers.values()].sort(byNumber),
   casier: (id) => state.casiers.get(id),
   casierByNumber: (n) => repo.casiers().find((c) => String(c.number) === String(n).trim()),
   async saveCasier(input) {
     const c = { ...input };
-    if (!c.id) c.id = uid();
+    if (!c.id) {
+      c.id = uid();
+      // Avec une disposition enregistrée, un nouveau casier prend la première case libre et la garde.
+      if (state.meta.has('layout') && c.pos === undefined) {
+        c.pos = arrange([...repo.casiers(), c], repo.layout()).pos.get(c.id) ?? null;
+      }
+    }
     await idb.put('casiers', c);
     state.casiers.set(c.id, c);
     emit();
@@ -183,6 +190,25 @@ export const repo = {
     await idb.delete('casiers', id);
     state.casiers.delete(id);
     emit();
+  },
+
+  /* ---------- Disposition du meuble (colonnes × lignes) ---------- */
+  layout: () => normalizeLayout(state.meta.get('layout'), state.casiers.size),
+  arrangement: () => arrange(repo.casiers(), repo.layout()),
+  /** placements : [{ casier, pos }] ; un casier sans id est créé. pos null = hors de l'armoire. */
+  async saveLayout(layout, placements) {
+    const list = placements.map(({ casier, pos }) => ({
+      label: '',
+      notes: '',
+      ...casier,
+      id: casier.id || uid(),
+      pos: pos ? { col: pos.col, row: pos.row } : null,
+    }));
+    await idb.bulkPut('casiers', list);
+    list.forEach((c) => state.casiers.set(c.id, c));
+    await repo.setMeta('layout', normalizeLayout(layout, list.length));
+    emit();
+    return list;
   },
 
   /* ---------- Machines ---------- */

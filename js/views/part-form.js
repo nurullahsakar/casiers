@@ -22,11 +22,11 @@ export function partFormView({ id }, query) {
         description: '',
         notes: '',
         attrs: {
-          color: draft?.criteria.color || '',
+          color: '',
           material: draft?.criteria.material || '',
           dims: draft?.criteria.dims || '',
         },
-        locations: query.casier || draft?.criteria.casierId ? [{ casierId: query.casier || draft.criteria.casierId, qty: 1, spot: '' }] : [],
+        locations: query.casier ? [{ casierId: query.casier, qty: 1, spot: '' }] : [],
         minQty: 0,
         machineIds: query.machine ? [query.machine] : draft?.criteria.machineId ? [draft.criteria.machineId] : [],
         sources: [],
@@ -39,7 +39,6 @@ export function partFormView({ id }, query) {
 
   /* ----- Photos (les nouvelles ne sont écrites qu'à l'enregistrement) ----- */
   const photos = (part.photoIds || []).map((pid) => ({ id: pid }));
-  if (draft?.photo) photos.push({ full: draft.photo.full, thumb: draft.photo.thumb });
   const removed = [];
   const strip = h('div', { class: 'photo-strip' });
   const drawPhotos = () => {

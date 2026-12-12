@@ -3,7 +3,7 @@ import { repo } from '../repo.js';
 import { section } from '../components.js';
 import { reorderState, stockStatus } from '../core/stock.js';
 import { plural } from '../core/text.js';
-import { drawer } from './casiers.js';
+import { cabinetGrid } from './casiers.js';
 import { movementRow } from './history.js';
 import { navigate } from '../router.js';
 import { loadDemo } from '../demo.js';
@@ -106,13 +106,13 @@ export async function homeView() {
       h('a', { class: 'identify-cta', href: '#/identifier' },
         icon('identify'),
         h('strong', null, 'Identifier une pièce'),
-        h('span', null, 'Photo, machine, mesures : l’appli propose les pièces probables et leur casier.')
+        h('span', null, 'Inscriptions, machine, mesures : l’appli propose les pièces probables et leur casier.')
       ),
       search,
       alerts.length ? h('div', { class: 'alerts' }, alerts) : null
     ),
     onboarding,
-    section('Les casiers', h('div', { class: 'cabinet' }, repo.casiers().map((c) => drawer(c))), {
+    section('Les casiers', cabinetGrid({ compact: true }), {
       action: h('a', { href: '#/casiers' }, 'Vue détaillée'),
     }),
     moves.length

@@ -10,8 +10,8 @@ Pas de compte, pas de serveur, pas d'abonnement, pas d'IA payante : tout tourne 
 
 | Question ouverte | Décision | Pourquoi |
 |---|---|---|
-| Mode d'identification | **Indexation + filtres guidés + photo comparative.** Pas de reconnaissance d'image. | Une pièce cassée ne ressemble plus à l'original ; la machine d'origine, les mesures et les inscriptions sont des indices plus fiables et gratuits. |
-| Rôle de la photo | Aide visuelle : votre photo est affichée **à côté** de la photo de la fiche pour comparer à l'œil. La couleur dominante est détectée dans le téléphone et **proposée** comme filtre. | Zéro coût d'analyse ; la personne garde le contrôle. |
+| Mode d'identification | **Indexation + filtres guidés** (inscriptions, machine, type, mesures, matière, mots-clés). Pas de photo à prendre ni de reconnaissance d'image, pas de filtre couleur ni de casier supposé. | Une pièce cassée ne ressemble plus à l'original ; la machine d'origine, les mesures et les inscriptions sont des indices plus fiables et gratuits. |
+| Rôle de la photo | Sur les fiches seulement : la photo de la fiche s'affiche avec chaque candidat pour vérifier à l'œil. La couleur dominante y est détectée dans le téléphone et notée sur la fiche, à titre descriptif. | Zéro coût d'analyse ; la personne garde le contrôle. |
 | Format | **Application web installable (PWA)**, hors-ligne, données dans le navigateur (IndexedDB). | Marche sur iPhone et Android, sans magasin d'applications ; utilisable au sous-sol sans réseau. |
 | Premier périmètre | Tout est livré : inventaire, recherche, identification, mouvements, ruptures, commandes, sauvegarde, import tableur. | La photo est facultative partout : on peut démarrer sans. |
 | Seuil d'alerte | **0 par défaut** (alerte quand il n'en reste plus), réglable par pièce. | La plupart des pièces de rechange ne sont détenues qu'en un exemplaire ; un seuil à 1 les mettrait toutes « à commander ». |
@@ -19,19 +19,23 @@ Pas de compte, pas de serveur, pas d'abonnement, pas d'IA payante : tout tourne 
 
 ## Ce que fait l'appli
 
-- **Identifier une pièce** (onglet central) : photo facultative, inscriptions lisibles (tolère les caractères
-  usés ou mal lus : 0/O, 1/I… et les morceaux de référence), machine d'origine, type, mesures au pied à
-  coulisse (tolérance 5 à 15 %), couleur, matière, mots-clés, casier supposé. Les 3 candidats les plus
-  probables s'affichent avec leur **casier**, leur **stock**, les **raisons** du classement et la comparaison
-  photo. « C'est elle : sortir 1 » décrémente le stock. Pas trouvée : création de la fiche pré-remplie
-  avec la photo et les critères.
+- **Identifier une pièce** (onglet central) : inscriptions lisibles (tolère les caractères usés ou mal
+  lus : 0/O, 1/I… et les morceaux de référence), machine d'origine, type, mesures au pied à coulisse
+  (tolérance 5 à 15 %), matière, mots-clés. Les 3 candidats les plus probables s'affichent avec la photo
+  de leur fiche, leur **casier**, leur **stock** et les **raisons** du classement. « C'est elle : sortir 1 »
+  décrémente le stock. Pas trouvée : création de la fiche pré-remplie avec les critères.
 - **Fiche pièce** : photos, références (champ libre, une par ligne, copiables), emplacements (plusieurs
   casiers possibles, avec précision « boîte bleue, au fond »), stock, seuil d'alerte, machines compatibles,
   caractéristiques, fournisseurs (réf., prix, lien, délai, appel/e-mail en un geste), notes, historique.
 - **Stock** : − / + rapides avec annulation, sortie « pour une machine », ajout, déplacement entre casiers,
   **recomptage d'un casier** (les écarts sont tracés).
-- **Casiers** : le meuble en vue d'ensemble (alertes par tiroir), contenu de chaque casier, navigation
+- **Casiers** : le meuble en vue de face (alertes par tiroir), contenu de chaque casier, navigation
   casier par casier pour l'inventaire initial, bouton « Enregistrer et en ajouter une autre ».
+- **Disposition de l'armoire** (Casiers → Disposition) : nombre de colonnes et de lignes (ex. 5 colonnes de
+  10 casiers), numéros colonne par colonne ou ligne par ligne, création des casiers manquants, et
+  déplacement d'un casier en deux touchers (le casier, puis sa vraie place). Les casiers déplacés à la main
+  gardent leur place quand on agrandit la grille ; ceux qui n'y tiennent plus restent « hors de l'armoire ».
+  La fiche d'un casier indique sa place (« Colonne 2, ligne 4 »).
 - **Commandes** : pièces à commander regroupées par fournisseur, message de commande prêt à envoyer
   (e-mail ou partage), « marquer commandée », puis **réception** qui remet en stock dans le bon casier.
 - **Machines** : pièces compatibles, pièces utilisées sur la machine (historique de maintenance),

@@ -17,23 +17,6 @@ export const COLORS = [
   { id: 'transparent', label: 'Transparent', hex: 'transparent' },
 ];
 
-/** Couleurs facilement confondues (saleté, usure, éclairage). */
-export const COLOR_NEIGHBOURS = {
-  noir: ['gris', 'marron'],
-  gris: ['noir', 'metal', 'blanc'],
-  blanc: ['gris', 'metal', 'transparent'],
-  metal: ['gris', 'blanc'],
-  laiton: ['jaune', 'cuivre'],
-  cuivre: ['laiton', 'orange', 'marron'],
-  rouge: ['orange', 'marron'],
-  orange: ['rouge', 'cuivre', 'jaune'],
-  jaune: ['laiton', 'orange'],
-  vert: ['bleu'],
-  bleu: ['vert', 'violet'],
-  violet: ['bleu'],
-  marron: ['noir', 'cuivre', 'rouge'],
-  transparent: ['blanc'],
-};
 
 export const MATERIALS = [
   { id: 'metal', label: 'Métal' },

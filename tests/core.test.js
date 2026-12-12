@@ -7,6 +7,7 @@ import { identify, textSearch } from '../js/core/search.js';
 import { dominantColor, classifyPixel } from '../js/core/color.js';
 import { toCSV, parseCSV } from '../js/core/csv.js';
 import { partsToRows, rowsToRecords, parseLocations } from '../js/core/inventory-csv.js';
+import { arrange, cellAt, defaultLayout, missingNumbers, normalizeLayout, numbersLabel } from '../js/core/layout.js';
 
 const machines = [
   { id: 'm1', name: 'Tour Cazeneuve' },
@@ -135,4 +136,46 @@ test('export tableur : une ligne par pièce', () => {
   assert.equal(rows.length, 4);
   assert.equal(rows[1][3], '3:4');
   assert.equal(rows[1][6], 'Tour Cazeneuve');
+});
+
+/* ---------- Disposition de l'armoire ---------- */
+const casiersN = (n) => Array.from({ length: n }, (_, i) => ({ id: `c${i + 1}`, number: i + 1 }));
+const at = (res, id) => res.pos.get(id);
+
+test('disposition : 5 colonnes de 10, numérotées colonne par colonne', () => {
+  const layout = { cols: 5, rows: 10, order: 'col' };
+  const res = arrange(casiersN(50), layout);
+  assert.deepEqual(at(res, 'c1'), { col: 1, row: 1 });
+  assert.deepEqual(at(res, 'c10'), { col: 1, row: 10 });
+  assert.deepEqual(at(res, 'c11'), { col: 2, row: 1 });
+  assert.deepEqual(at(res, 'c50'), { col: 5, row: 10 });
+  assert.equal(res.unplaced.length, 0);
+  assert.deepEqual(cellAt(12, layout), { col: 2, row: 3 });
+});
+
+test('disposition : ligne par ligne, places enregistrées et casiers en trop', () => {
+  const layout = { cols: 5, rows: 2, order: 'row' };
+  const list = casiersN(12);
+  assert.deepEqual(at(arrange(list, layout), 'c6'), { col: 1, row: 2 });
+  // Le 7 a été déplacé en haut à gauche : il garde sa place, les autres suivent par numéro.
+  list[6].pos = { col: 1, row: 1 };
+  const res = arrange(list, layout);
+  assert.equal(res.grid[0][0].id, 'c7');
+  assert.deepEqual(at(res, 'c1'), { col: 2, row: 1 });
+  assert.deepEqual(res.unplaced.map((c) => c.id), ['c11', 'c12']);
+  // Une place hors de la grille (grille réduite) est ignorée.
+  list[6].pos = { col: 9, row: 9 };
+  assert.deepEqual(at(arrange(list, layout), 'c7'), { col: 2, row: 2 });
+  // Deux casiers sur la même case : le plus petit numéro la garde.
+  const clash = [{ id: 'a', number: 3, pos: { col: 1, row: 1 } }, { id: 'b', number: 2, pos: { col: 1, row: 1 } }];
+  assert.equal(arrange(clash, layout).grid[0][0].id, 'b');
+});
+
+test('disposition : réglage par défaut, bornes, numéros manquants', () => {
+  assert.deepEqual(defaultLayout(10), { cols: 5, rows: 2, order: 'row' });
+  assert.deepEqual(defaultLayout(3), { cols: 3, rows: 1, order: 'row' });
+  assert.deepEqual(normalizeLayout({ cols: 99, rows: 0, order: 'zz' }, 10), { cols: 12, rows: 1, order: 'row' });
+  assert.deepEqual(missingNumbers([{ number: 1 }, { number: 2 }, { number: 5 }], 4), [3, 4, 6, 7]);
+  assert.equal(numbersLabel([11, 12, 13]), 'n° 11 à 13');
+  assert.equal(numbersLabel([3, 4, 6, 7]), 'n° 3, 4, 6…');
 });

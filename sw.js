@@ -1,7 +1,7 @@
 // Service worker : l'appli fonctionne sans réseau (atelier, sous-sol…).
 // À chaque mise en ligne d'une nouvelle version, incrémenter VERSION.
 
-const VERSION = 'casiers-v1';
+const VERSION = 'casiers-v2';
 const FONTS = 'casiers-fonts';
 
 const SHELL = [
@@ -26,6 +26,7 @@ const SHELL = [
   'js/core/color.js',
   'js/core/csv.js',
   'js/core/inventory-csv.js',
+  'js/core/layout.js',
   'js/core/search.js',
   'js/core/stock.js',
   'js/core/text.js',
@@ -34,6 +35,7 @@ const SHELL = [
   'js/views/history.js',
   'js/views/home.js',
   'js/views/identify.js',
+  'js/views/layout.js',
   'js/views/machines.js',
   'js/views/more.js',
   'js/views/orders.js',

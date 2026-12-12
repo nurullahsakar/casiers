@@ -3,7 +3,6 @@
 // Rien n'est exclu sur un critère incertain : une pièce cassée peut tromper.
 
 import { normalize, compactRef, tokens, splitRefs, numbersIn, editDistance } from './text.js';
-import { COLOR_NEIGHBOURS } from './vocab.js';
 import { totalQty } from './stock.js';
 
 /** ctx = { machinesById: Map, suppliersById: Map } */
@@ -117,7 +116,7 @@ function scoreDims(query, idx) {
 }
 
 /**
- * criteria = { machineId, category, color, material, ref, dims, casierId, text }
+ * criteria = { ref, machineId, category, dims, material, text }
  * @returns [{ part, score, reasons: [{label, ok}] }] triés, les plus probables d'abord
  */
 export function identify(parts, criteria = {}, ctx = {}, cache) {
@@ -149,24 +148,12 @@ export function identify(parts, criteria = {}, ctx = {}, cache) {
       else add({ pts: -20, label: 'Autre type', ok: false });
     }
 
-    if (criteria.color && part.attrs?.color) {
-      if (part.attrs.color === criteria.color) add({ pts: 15, label: 'Couleur ✓', ok: true });
-      else if ((COLOR_NEIGHBOURS[criteria.color] || []).includes(part.attrs.color))
-        add({ pts: 6, label: 'Couleur proche', ok: 'partial' });
-      else add({ pts: -8, label: 'Autre couleur', ok: false });
-    }
-
     if (criteria.material && part.attrs?.material) {
       if (part.attrs.material === criteria.material) add({ pts: 12, label: 'Matière ✓', ok: true });
       else add({ pts: -8, label: 'Autre matière', ok: false });
     }
 
     if (criteria.dims) add(scoreDims(criteria.dims, idx));
-
-    if (criteria.casierId) {
-      if ((part.locations || []).some((l) => l.casierId === criteria.casierId))
-        add({ pts: 15, label: 'Casier ✓', ok: true });
-    }
 
     if (criteria.text) {
       const words = tokens(criteria.text);
