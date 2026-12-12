@@ -1,0 +1,13 @@
+{
+  "name": "casiers",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Inventaire mobile des pièces détachées rangées en casiers (PWA hors-ligne, sans serveur).",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "start": "node scripts/serve.mjs 8080",
+    "start:lan": "node scripts/serve.mjs 8080 --lan",
+    "icons": "sh scripts/icons.sh"
+  }
+}

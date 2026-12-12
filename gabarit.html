@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gabarit photo A4</title>
+  <style>
+    @page { size: A4 portrait; margin: 0; }
+    :root { color-scheme: light; }
+    html, body { margin: 0; background: #e3e6e3; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1c2328; }
+    .bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 16px; max-width: 210mm; margin: 0 auto; }
+    .bar p { margin: 0; font-size: 14px; }
+    button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 16px; border-radius: 10px; border: 0; background: #1f5fa8; color: #fff; }
+    .sheet { width: 210mm; height: 297mm; margin: 0 auto 24px; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
+    .sheet svg { width: 100%; height: 100%; display: block; }
+    @media screen and (max-width: 840px) { .sheet { width: 100%; height: auto; aspect-ratio: 210 / 297; } }
+    @media print { .bar { display: none; } html, body { background: #fff; } .sheet { margin: 0; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <p>Imprimez à 100 % (sans « ajuster à la page ») pour garder l’échelle exacte.</p>
+    <button type="button" onclick="print()">Imprimer</button>
+  </div>
+  <div class="sheet"><svg id="g" viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg" aria-label="Gabarit quadrillé au centimètre"></svg></div>
+  <script>
+    const svg = document.getElementById('g');
+    const ns = 'http://www.w3.org/2000/svg';
+    const el = (tag, attrs) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.append(e); return e; };
+    // Zone de prise de vue : 170 x 220 mm, quadrillage 1 cm, repères tous les 5 cm.
+    const x0 = 20, y0 = 30, w = 170, h = 220;
+    for (let x = 0; x <= w; x += 10) el('line', { x1: x0 + x, y1: y0, x2: x0 + x, y2: y0 + h, stroke: x % 50 ? '#d6dad7' : '#aab1ad', 'stroke-width': x % 50 ? 0.25 : 0.4 });
+    for (let y = 0; y <= h; y += 10) el('line', { x1: x0, y1: y0 + y, x2: x0 + w, y2: y0 + y, stroke: y % 50 ? '#d6dad7' : '#aab1ad', 'stroke-width': y % 50 ? 0.25 : 0.4 });
+    // Croix de centrage.
+    el('line', { x1: 105 - 6, y1: 140, x2: 105 + 6, y2: 140, stroke: '#1f5fa8', 'stroke-width': 0.6 });
+    el('line', { x1: 105, y1: 134, x2: 105, y2: 146, stroke: '#1f5fa8', 'stroke-width': 0.6 });
+    // Échelle de 10 cm graduée.
+    const sy = 262;
+    for (let i = 0; i < 10; i++) el('rect', { x: 20 + i * 10, y: sy, width: 10, height: 4, fill: i % 2 ? '#fff' : '#1c2328', stroke: '#1c2328', 'stroke-width': 0.3 });
+    for (let i = 0; i <= 10; i++) { const t = el('text', { x: 20 + i * 10, y: sy + 9, 'font-size': 3, 'text-anchor': 'middle', fill: '#1c2328' }); t.textContent = i; }
+    const lbl = el('text', { x: 20, y: sy - 2, 'font-size': 3.5, fill: '#1c2328' }); lbl.textContent = 'Échelle : 10 cm';
+    const t1 = el('text', { x: 20, y: 22, 'font-size': 5, 'font-weight': 700, fill: '#1c2328' }); t1.textContent = 'Gabarit photo – Casiers';
+    const t2 = el('text', { x: 20, y: 280, 'font-size': 3.2, fill: '#4c5860' }); t2.textContent = 'Pièce à plat sur la croix, téléphone parallèle à la feuille, lumière du jour, sans flash.';
+    const t3 = el('text', { x: 20, y: 285, 'font-size': 3.2, fill: '#4c5860' }); t3.textContent = 'Puis un gros plan sur les inscriptions. Carrés de 1 cm.';
+  </script>
+</body>
+</html>
