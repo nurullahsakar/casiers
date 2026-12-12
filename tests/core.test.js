@@ -7,7 +7,11 @@ import { identify, textSearch } from '../js/core/search.js';
 import { dominantColor, classifyPixel } from '../js/core/color.js';
 import { toCSV, parseCSV } from '../js/core/csv.js';
 import { partsToRows, rowsToRecords, parseLocations } from '../js/core/inventory-csv.js';
-import { arrange, cellAt, defaultLayout, missingNumbers, normalizeLayout, numbersLabel } from '../js/core/layout.js';
+import { arrange, cellAt, defaultLayout, normalizeLayout } from '../js/core/legacy-layout.js';
+import {
+  casierCode, casierLabel, parseCode, compareCasiers, normalizeShelves, nextLetter, levelsTopDown,
+  whereLines, reshape, flipLevels, fromNumbered,
+} from '../js/core/shelves.js';
 
 const machines = [
   { id: 'm1', name: 'Tour Cazeneuve' },
@@ -114,68 +118,136 @@ test('CSV aller-retour avec guillemets et point-virgule', () => {
 });
 
 test('import tableur : colonnes reconnues, emplacements', () => {
-  assert.deepEqual(parseLocations('3:5, casier 7=2'), [
-    { casierNumber: '3', qty: 5 },
-    { casierNumber: '7', qty: 2 },
+  assert.deepEqual(parseLocations('A305:5, casier B1002=2, 7'), [
+    { casier: 'A305', qty: 5 },
+    { casier: 'B1002', qty: 2 },
+    { casier: '7', qty: 0 },
   ]);
   const rows = parseCSV('nom,casier,qté,couleur,machine\nFusible 5A,2,10,rouge,Tour; Perceuse\n,1,1,,');
   const { records, errors } = rowsToRecords(rows);
   assert.equal(records.length, 1);
   assert.equal(errors.length, 1);
-  assert.deepEqual(records[0].locations, [{ casierNumber: '2', qty: 10 }]);
+  assert.deepEqual(records[0].locations, [{ casier: '2', qty: 10 }]);
   assert.equal(records[0].color, 'rouge');
   assert.deepEqual(records[0].machines, ['Tour', 'Perceuse']);
 });
 
 test('export tableur : une ligne par pièce', () => {
   const rows = partsToRows(parts, {
-    casiersById: new Map([['c3', { number: 3 }], ['c1', { number: 1 }]]),
+    casiersById: new Map([['c3', { shelf: 'A', level: 3, slot: 2 }], ['c1', { shelf: 'B', level: 10, slot: 1 }]]),
     machinesById: ctx.machinesById,
     suppliersById: new Map(),
   });
   assert.equal(rows.length, 4);
-  assert.equal(rows[1][3], '3:4');
+  assert.equal(rows[1][3], 'A302:4');
+  assert.equal(rows[2][3], 'B1001:0');
   assert.equal(rows[1][6], 'Tour Cazeneuve');
 });
 
-/* ---------- Disposition de l'armoire ---------- */
+/* ---------- Étagères, niveaux, casiers ---------- */
 const casiersN = (n) => Array.from({ length: n }, (_, i) => ({ id: `c${i + 1}`, number: i + 1 }));
-const at = (res, id) => res.pos.get(id);
 
-test('disposition : 5 colonnes de 10, numérotées colonne par colonne', () => {
+test('codes : lettre + niveau + casier sur deux chiffres', () => {
+  assert.equal(casierCode({ shelf: 'A', level: 1, slot: 1 }), 'A101');
+  assert.equal(casierCode({ shelf: 'C', level: 10, slot: 4 }), 'C1004');
+  assert.equal(casierCode({ shelf: 'B', level: 3, slot: 12 }), 'B312');
+  assert.equal(casierCode({ number: 4 }), '?');
+  assert.equal(casierLabel({ shelf: 'A', level: 3, slot: 5, label: 'Roulements' }), 'A305 – Roulements');
+  assert.deepEqual(parseCode('A305'), { shelf: 'A', level: 3, slot: 5 });
+  assert.deepEqual(parseCode(' a3-05 '), { shelf: 'A', level: 3, slot: 5 });
+  assert.deepEqual(parseCode('A1001'), { shelf: 'A', level: 10, slot: 1 });
+  assert.deepEqual(parseCode('b 10 20'), { shelf: 'B', level: 10, slot: 20 });
+  assert.equal(parseCode('A1101'), null); // pas de niveau 11
+  assert.equal(parseCode('A100'), null); // pas de casier 00
+  assert.equal(parseCode('A35'), null);
+  assert.equal(parseCode('12'), null);
+  const sorted = [{ shelf: 'B', level: 1, slot: 1 }, { shelf: 'A', level: 10, slot: 1 }, { shelf: 'A', level: 2, slot: 3 }, { shelf: 'A', level: 2, slot: 1 }]
+    .sort(compareCasiers).map(casierCode);
+  assert.deepEqual(sorted, ['A201', 'A203', 'A1001', 'B101']);
+});
+
+test('étagères : réglage, lettres, sens des niveaux', () => {
+  const shelves = normalizeShelves({ numbering: 'zz', list: [{ letter: 'c', levels: [3, 99, 0] }, { letter: 'A', levels: [] }, { letter: 'A', levels: [2] }, { letter: '', levels: [1] }] });
+  assert.deepEqual(shelves, { numbering: 'top', list: [{ letter: 'A', levels: [1] }, { letter: 'C', levels: [3, 20, 1] }] });
+  assert.equal(nextLetter(shelves.list), 'B');
+  assert.equal(nextLetter([]), 'A');
+  assert.deepEqual(levelsTopDown({ levels: [4, 4, 4] }, 'top'), [1, 2, 3]);
+  assert.deepEqual(levelsTopDown({ levels: [4, 4, 4] }, 'bottom'), [3, 2, 1]);
+  assert.deepEqual(whereLines({ level: 1, slot: 5 }, 'top'), { level: '1ᵉʳ niveau en partant du haut', slot: '5ᵉ casier en partant de la gauche' });
+  assert.equal(whereLines({ level: 3, slot: 1 }, 'bottom').level, '3ᵉ niveau en partant du bas');
+});
+
+test('étagères : changer la forme sans perdre de pièces', () => {
+  const have = [
+    { id: 'x', shelf: 'A', level: 1, slot: 1 },
+    { id: 'y', shelf: 'A', level: 2, slot: 3 },
+    { id: 'z', shelf: 'A', level: 2, slot: 2 },
+    { id: 'b', shelf: 'B', level: 1, slot: 1 },
+  ];
+  const full = (c) => c.id !== 'y';
+  // 2 niveaux de 2 casiers : A203 (vide) sort, il manque A102 et A201.
+  const res = reshape('A', [2, 2], have, (c) => !full(c));
+  assert.deepEqual(res.create.map(casierCode), ['A102', 'A201']);
+  assert.deepEqual(res.drop.map((c) => c.id), ['y']);
+  assert.deepEqual(res.blocked, []);
+  // 1 seul niveau : A202 contient des pièces, il bloque.
+  const res2 = reshape('A', [1], have, (c) => !full(c));
+  assert.deepEqual(res2.blocked.map((c) => c.id), ['z']);
+  // Nouvelle étagère : tous les casiers sont à créer.
+  assert.equal(reshape('C', [3, 2], have).create.length, 5);
+});
+
+test('étagères : niveau 1 en bas, chaque casier garde sa place réelle', () => {
+  const shelves = { numbering: 'top', list: [{ letter: 'A', levels: [2, 3, 4] }] };
+  const casiers = [{ id: 'top', shelf: 'A', level: 1, slot: 2 }, { id: 'bas', shelf: 'A', level: 3, slot: 4 }];
+  const flipped = flipLevels(shelves, casiers);
+  assert.deepEqual(flipped.shelves, { numbering: 'bottom', list: [{ letter: 'A', levels: [4, 3, 2] }] });
+  assert.deepEqual(flipped.casiers.map(casierCode), ['A302', 'A104']);
+  const back = flipLevels(flipped.shelves, flipped.casiers);
+  assert.deepEqual(back.casiers.map(casierCode), ['A102', 'A304']);
+  assert.equal(back.shelves.numbering, 'top');
+});
+
+test('conversion : l’armoire 5 colonnes × 10 lignes devient l’étagère A', () => {
+  const list = casiersN(50);
+  list[14].pos = { col: 2, row: 5 }; // le n° 15 avait été placé à la main
+  const { shelves, assign, create } = fromNumbered(list, { cols: 5, rows: 10, order: 'col' });
+  assert.deepEqual(shelves, { numbering: 'top', list: [{ letter: 'A', levels: Array(10).fill(5) }] });
+  const code = (id) => casierCode(assign.get(id));
+  assert.equal(code('c1'), 'A101');
+  assert.equal(code('c2'), 'A201');
+  assert.equal(code('c10'), 'A1001');
+  assert.equal(code('c11'), 'A102');
+  assert.equal(code('c15'), 'A502');
+  assert.equal(code('c50'), 'A1005');
+  assert.equal(assign.size, 50);
+  assert.deepEqual(create, []);
+});
+
+test('conversion : cases vides, casiers hors de l’armoire, armoire très haute', () => {
+  // 7 casiers dans 5 × 2 : 3 cases vides deviennent des casiers à créer.
+  const small = fromNumbered(casiersN(7), { cols: 5, rows: 2, order: 'row' });
+  assert.deepEqual(small.shelves.list, [{ letter: 'A', levels: [5, 5] }]);
+  assert.equal(casierCode(small.assign.get('c6')), 'A201');
+  assert.deepEqual(small.create.map(casierCode), ['A203', 'A204', 'A205']);
+  // 12 casiers dans 5 × 2 : les n° 11 et 12 étaient hors de l'armoire → étagère B.
+  const over = fromNumbered(casiersN(12), { cols: 5, rows: 2, order: 'row' });
+  assert.deepEqual(over.shelves.list, [{ letter: 'A', levels: [5, 5] }, { letter: 'B', levels: [2] }]);
+  assert.equal(casierCode(over.assign.get('c12')), 'B102');
+  assert.deepEqual(over.create, []);
+  // 3 colonnes × 12 lignes : les lignes 11 et 12 forment l'étagère B.
+  const tall = fromNumbered(casiersN(36), { cols: 3, rows: 12, order: 'row' });
+  assert.deepEqual(tall.shelves.list.map((s) => [s.letter, s.levels.length]), [['A', 10], ['B', 2]]);
+  assert.equal(casierCode(tall.assign.get('c31')), 'B101');
+  // Sans réglage : 5 par ligne, comme l'ancien affichage.
+  assert.equal(casierCode(fromNumbered(casiersN(10), null).assign.get('c7')), 'A202');
+});
+
+test('ancienne disposition : 5 colonnes de 10, numérotées colonne par colonne', () => {
   const layout = { cols: 5, rows: 10, order: 'col' };
   const res = arrange(casiersN(50), layout);
-  assert.deepEqual(at(res, 'c1'), { col: 1, row: 1 });
-  assert.deepEqual(at(res, 'c10'), { col: 1, row: 10 });
-  assert.deepEqual(at(res, 'c11'), { col: 2, row: 1 });
-  assert.deepEqual(at(res, 'c50'), { col: 5, row: 10 });
-  assert.equal(res.unplaced.length, 0);
+  assert.deepEqual(res.pos.get('c11'), { col: 2, row: 1 });
   assert.deepEqual(cellAt(12, layout), { col: 2, row: 3 });
-});
-
-test('disposition : ligne par ligne, places enregistrées et casiers en trop', () => {
-  const layout = { cols: 5, rows: 2, order: 'row' };
-  const list = casiersN(12);
-  assert.deepEqual(at(arrange(list, layout), 'c6'), { col: 1, row: 2 });
-  // Le 7 a été déplacé en haut à gauche : il garde sa place, les autres suivent par numéro.
-  list[6].pos = { col: 1, row: 1 };
-  const res = arrange(list, layout);
-  assert.equal(res.grid[0][0].id, 'c7');
-  assert.deepEqual(at(res, 'c1'), { col: 2, row: 1 });
-  assert.deepEqual(res.unplaced.map((c) => c.id), ['c11', 'c12']);
-  // Une place hors de la grille (grille réduite) est ignorée.
-  list[6].pos = { col: 9, row: 9 };
-  assert.deepEqual(at(arrange(list, layout), 'c7'), { col: 2, row: 2 });
-  // Deux casiers sur la même case : le plus petit numéro la garde.
-  const clash = [{ id: 'a', number: 3, pos: { col: 1, row: 1 } }, { id: 'b', number: 2, pos: { col: 1, row: 1 } }];
-  assert.equal(arrange(clash, layout).grid[0][0].id, 'b');
-});
-
-test('disposition : réglage par défaut, bornes, numéros manquants', () => {
   assert.deepEqual(defaultLayout(10), { cols: 5, rows: 2, order: 'row' });
-  assert.deepEqual(defaultLayout(3), { cols: 3, rows: 1, order: 'row' });
   assert.deepEqual(normalizeLayout({ cols: 99, rows: 0, order: 'zz' }, 10), { cols: 12, rows: 1, order: 'row' });
-  assert.deepEqual(missingNumbers([{ number: 1 }, { number: 2 }, { number: 5 }], 4), [3, 4, 6, 7]);
-  assert.equal(numbersLabel([11, 12, 13]), 'n° 11 à 13');
-  assert.equal(numbersLabel([3, 4, 6, 7]), 'n° 3, 4, 6…');
 });

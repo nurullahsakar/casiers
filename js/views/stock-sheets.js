@@ -2,14 +2,21 @@
 
 import { h, sheet, field, stepper, toast } from '../ui.js';
 import { repo } from '../repo.js';
-import { qtyIn, suggestedOrderQty, totalQty } from '../core/stock.js';
+import { suggestedOrderQty, totalQty } from '../core/stock.js';
+import { casierCode, casierLabel } from '../core/shelves.js';
+import { casierPicker } from './shelves.js';
 
-const casierLabel = (c) => `Casier ${c.number}${c.label ? ' – ' + c.label : ''}`;
-
+/** Choix parmi les casiers où la pièce est déjà (peu nombreux). */
 function casierSelect(options, value) {
   return h('select', { value }, options.map((c) =>
     h('option', { value: c.id }, casierLabel(c) + (c.qty != null ? ` (${c.qty} en stock)` : ''))
   ));
+}
+
+/** Choix sur l'étagère ; les casiers où la pièce est déjà portent leur quantité. */
+function targetPicker(part, value, title) {
+  const marks = new Map((part.locations || []).map((l) => [l.casierId, `×${l.qty}`]));
+  return casierPicker(value, null, { title, marks });
 }
 
 function machineSelect(part, value = '') {
@@ -54,7 +61,7 @@ export async function takeOutSheet(part, { casierId, machineId } = {}) {
       onsubmit: async (e) => {
         e.preventDefault();
         const m = await repo.move(part.id, from.value, -Math.max(1, qty), { kind: 'sortie', machineId: machine.value || null, note: note.value.trim() });
-        if (m) undoToast(`${-m.delta} sortie${-m.delta > 1 ? 's' : ''} du casier ${m.casierNumber}`, m);
+        if (m) undoToast(`${-m.delta} sortie${-m.delta > 1 ? 's' : ''} de ${m.casierCode}`, m);
         close(m);
       },
     },
@@ -68,8 +75,7 @@ export async function takeOutSheet(part, { casierId, machineId } = {}) {
 
 /** Entrée manuelle (retrouvée, rendue, achetée hors commande). */
 export async function putInSheet(part, { casierId } = {}) {
-  const options = repo.casiers().map((c) => ({ ...c, qty: qtyIn(part, c.id) }));
-  const target = casierSelect(options, casierId || part.locations?.[0]?.casierId || options[0]?.id);
+  const target = targetPicker(part, casierId || part.locations?.[0]?.casierId || repo.casiers()[0]?.id, 'Ranger dans le casier…');
   let qty = 1;
   const step = stepper(1, { min: 1, onChange: (v) => (qty = v) });
   const note = h('input', { type: 'text', placeholder: 'Ex. : pièce récupérée, achat comptoir', autocomplete: 'off' });
@@ -79,7 +85,7 @@ export async function putInSheet(part, { casierId } = {}) {
       onsubmit: async (e) => {
         e.preventDefault();
         const m = await repo.move(part.id, target.value, Math.max(1, qty), { kind: 'entree', note: note.value.trim() });
-        if (m) undoToast(`${m.delta} ajoutée${m.delta > 1 ? 's' : ''} au casier ${m.casierNumber}`, m);
+        if (m) undoToast(`${m.delta} ajoutée${m.delta > 1 ? 's' : ''} dans ${m.casierCode}`, m);
         close(m);
       },
     },
@@ -97,7 +103,7 @@ export async function transferSheet(part) {
     return null;
   }
   const from = casierSelect(stocked, stocked[0].id);
-  const to = casierSelect(repo.casiers().map((c) => ({ ...c, qty: qtyIn(part, c.id) })), repo.casiers().find((c) => c.id !== stocked[0].id)?.id);
+  const to = targetPicker(part, repo.casiers().find((c) => !(part.locations || []).some((l) => l.casierId === c.id))?.id || repo.casiers()[0]?.id, 'Déplacer vers…');
   let qty = 1;
   const step = stepper(1, { min: 1, onChange: (v) => (qty = v) });
   return sheet('Déplacer vers un autre casier', (close) =>
@@ -110,7 +116,7 @@ export async function transferSheet(part) {
           return;
         }
         const m = await repo.transfer(part.id, from.value, to.value, qty);
-        if (m) toast(`${-m.delta} déplacée${-m.delta > 1 ? 's' : ''} vers le casier ${repo.casier(to.value)?.number}`);
+        if (m) toast(`${-m.delta} déplacée${-m.delta > 1 ? 's' : ''} vers ${casierCode(repo.casier(to.value))}`);
         close(m);
       },
     },
@@ -162,15 +168,14 @@ export async function orderSheet(part) {
 export async function receiveSheet(part) {
   let qty = part.reorder?.qty || 1;
   const step = stepper(qty, { min: 1, onChange: (v) => (qty = v) });
-  const options = repo.casiers().map((c) => ({ ...c, qty: qtyIn(part, c.id) }));
-  const target = casierSelect(options, part.locations?.[0]?.casierId || options[0]?.id);
+  const target = targetPicker(part, part.locations?.[0]?.casierId || repo.casiers()[0]?.id, 'Ranger dans le casier…');
   return sheet(`Réception : ${part.name}`, (close) =>
     h('form', {
       class: 'stack',
       onsubmit: async (e) => {
         e.preventDefault();
         const m = await repo.move(part.id, target.value, Math.max(1, qty), { kind: 'reception', note: 'Commande reçue' });
-        if (m) undoToast(`${m.delta} rangée${m.delta > 1 ? 's' : ''} dans le casier ${m.casierNumber}`, m);
+        if (m) undoToast(`${m.delta} rangée${m.delta > 1 ? 's' : ''} dans ${m.casierCode}`, m);
         close(m);
       },
     },

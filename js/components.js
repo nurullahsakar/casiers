@@ -5,12 +5,13 @@ import { repo } from './repo.js';
 import { thumb } from './photo.js';
 import { totalQty, stockStatus, STATUS_LABEL, reorderState } from './core/stock.js';
 import { splitRefs } from './core/text.js';
+import { casierCode } from './core/shelves.js';
 import { goBack } from './router.js';
 
-/** Porte-étiquette de casier : le numéro au pochoir, la quantité à côté. */
+/** Porte-étiquette de casier : le code au pochoir (A305), la quantité à côté. */
 export function casierTag(casierOrId, qty, { size = 'sm', link = false } = {}) {
   const casier = typeof casierOrId === 'string' ? repo.casier(casierOrId) : casierOrId;
-  const num = casier ? casier.number : '?';
+  const num = casierCode(casier);
   const inner = [
     h('span', { class: 'ctag-num' }, String(num)),
     qty != null ? h('span', { class: ['ctag-qty', qty === 0 && 'is-zero'] }, `×${qty}`) : null,

@@ -5,6 +5,8 @@ import { textSearch } from '../core/search.js';
 import { stockStatus, reorderState } from '../core/stock.js';
 import { plural } from '../core/text.js';
 import { setQuery } from '../router.js';
+import { casierCode, compareCasiers, parseCode } from '../core/shelves.js';
+import { casierOptions } from './shelves.js';
 
 const indexCache = new Map();
 
@@ -28,6 +30,7 @@ export function partsView(_params, query) {
 
   const list = h('div', { class: 'list', id: 'parts-list' });
   const count = h('p', { class: 'count-line', 'aria-live': 'polite' });
+  const codeHint = h('div', { class: 'code-hint' });
   const results = h('div');
 
   const apply = () => {
@@ -37,11 +40,16 @@ export function partsView(_params, query) {
     if (filters.type) parts = parts.filter((p) => p.category === filters.type);
     if (filters.etat === 'commande') parts = parts.filter((p) => reorderState(p) === 'ordered');
     else if (filters.etat) parts = parts.filter((p) => stockStatus(p) === filters.etat);
-    if (filters.q) parts = textSearch(parts, filters.q, repo.ctx(), indexCache);
+    // Un code de casier tapé dans la recherche (A305) liste ce qui y est rangé.
+    const byCode = filters.q && parseCode(filters.q) ? repo.casierByCode(filters.q) : null;
+    if (byCode) parts = parts.filter((p) => (p.locations || []).some((l) => l.casierId === byCode.id));
+    else if (filters.q) parts = textSearch(parts, filters.q, repo.ctx(), indexCache);
     else if (filters.tri === 'casier') {
-      const firstCasier = (p) => Math.min(...(p.locations || []).map((l) => Number(repo.casier(l.casierId)?.number ?? 999)), 999);
-      parts.sort((a, b) => firstCasier(a) - firstCasier(b) || a.name.localeCompare(b.name, 'fr'));
+      const NONE = { shelf: '~' };
+      const firstCasier = (p) => (p.locations || []).map((l) => repo.casier(l.casierId) || NONE).sort(compareCasiers)[0] || NONE;
+      parts.sort((a, b) => compareCasiers(firstCasier(a), firstCasier(b)) || a.name.localeCompare(b.name, 'fr'));
     }
+    codeHint.replaceChildren(...(byCode ? [h('a', { class: 'btn btn-sm', href: `#/casier/${byCode.id}` }, icon('grid'), `Ouvrir le casier ${casierCode(byCode)}`)] : []));
 
     const total = repo.parts().length;
     count.textContent = parts.length === total ? plural(total, 'pièce', 'pièces') : `${parts.length} sur ${total}`;
@@ -69,7 +77,7 @@ export function partsView(_params, query) {
   const input = h('input', {
     type: 'search',
     value: filters.q,
-    placeholder: 'Nom, référence, machine…',
+    placeholder: 'Nom, référence, machine, casier…',
     'aria-label': 'Rechercher une pièce',
     enterkeyhint: 'search',
     autocomplete: 'off',
@@ -82,7 +90,7 @@ export function partsView(_params, query) {
     },
   });
 
-  const select = (key, options, label) => {
+  const select = (key, options, label, groups) => {
     const el = h('select', {
       'aria-label': label,
       class: filters[key] ? 'is-on' : '',
@@ -92,12 +100,12 @@ export function partsView(_params, query) {
         apply();
       },
       value: filters[key],
-    }, options.map((o) => h('option', { value: o.id }, o.label)));
+    }, options.map((o) => h('option', { value: o.id }, o.label)), groups || null);
     return el;
   };
 
   const filterRow = h('div', { class: 'filter-row' },
-    select('casier', [{ id: '', label: 'Tous les casiers' }, ...repo.casiers().map((c) => ({ id: c.id, label: `Casier ${c.number}${c.label ? ' – ' + c.label : ''}` }))], 'Casier'),
+    select('casier', [{ id: '', label: 'Tous les casiers' }], 'Casier', casierOptions()),
     select('etat', STATUS_FILTERS, 'État du stock'),
     repo.machines().length ? select('machine', [{ id: '', label: 'Toutes les machines' }, ...repo.machines().map((m) => ({ id: m.id, label: m.name }))], 'Machine') : null,
     repo.categories().length ? select('type', [{ id: '', label: 'Tous les types' }, ...repo.categories().map((c) => ({ id: c, label: c }))], 'Type de pièce') : null,
@@ -113,6 +121,7 @@ export function partsView(_params, query) {
       filterRow
     ),
     count,
+    codeHint,
     results
   );
   apply();

@@ -8,6 +8,7 @@
   --surface: #f7f8f6;
   --label: #fdfdf8;
   --frame: #6b757a;
+  --shelf-body: #6b757a;
   --ink: #1c2328;
   --ink-2: #4c5860;
   --line: #bcc3bf;
@@ -40,8 +41,9 @@
   :root:not([data-theme='light']) {
     --tole: #16191b;
     --tole-2: #0f1213;
-    --drawer: #262c30;
-    --drawer-edge: #343c41;
+    --drawer: #465157;
+    --drawer-edge: #5c686f;
+    --shelf-body: #0c0f11;
     --surface: #1f2427;
     --label: #e9eae2;
     --frame: #7f8a90;
@@ -68,8 +70,9 @@
 :root[data-theme='dark'] {
   --tole: #16191b;
   --tole-2: #0f1213;
-  --drawer: #262c30;
-  --drawer-edge: #343c41;
+  --drawer: #465157;
+  --drawer-edge: #5c686f;
+  --shelf-body: #0c0f11;
   --surface: #1f2427;
   --label: #e9eae2;
   --frame: #7f8a90;
@@ -554,269 +557,453 @@ img {
   padding: 0 10px;
 }
 
-/* ---------- Le meuble à casiers (vue de face, colonnes réglées dans « Disposition ») ---------- */
-.cabinet {
+/* ---------- Étagères vues de face : niveaux sur le côté, casiers avec leur code ---------- */
+.shelf {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 8px;
-  border-radius: 12px;
-  background: var(--frame);
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 6px;
 }
 
-.drawer {
+.shelf-lvl {
+  align-self: center;
+  justify-self: end;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Un niveau : les montants (côtés) et la planche (dessous) sont la tôle du meuble. */
+.shelf-row {
+  display: grid;
+  gap: 4px;
+  padding: 5px 6px 9px;
+  background: var(--shelf-body);
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.2);
+}
+
+.shelf-row.is-first {
+  padding-top: 6px;
+  border-radius: 8px 8px 0 0;
+}
+
+.shelf-row.is-last {
+  border-radius: 0 0 8px 8px;
+}
+
+.shelf-row.is-first.is-last {
+  border-radius: 8px;
+}
+
+.bin {
   position: relative;
   display: grid;
+  place-content: center;
   justify-items: center;
-  gap: 6px;
-  padding: 12px 8px 10px;
-  border-radius: 6px;
-  background: var(--drawer);
-  border-top: 2px solid rgba(255, 255, 255, 0.35);
-  border-bottom: 3px solid var(--drawer-edge);
-  color: var(--ink);
-  text-decoration: none;
-  text-align: center;
-}
-
-.drawer:active {
-  transform: translateY(1px);
-  border-bottom-width: 2px;
-}
-
-.drawer .ctag-num {
-  font-size: 2.3rem;
-  padding: 4px 16px 2px;
-}
-
-.drawer-handle {
-  width: 46%;
-  height: 7px;
+  gap: 3px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 4px 2px;
+  border: 0;
   border-radius: 4px;
-  background: var(--frame);
-  opacity: 0.75;
+  font: inherit;
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.drawer-label {
-  font-weight: 600;
-  font-size: 0.92rem;
-  line-height: 1.2;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.bin.is-full {
+  background: var(--drawer);
+  border-bottom: 2px solid var(--drawer-edge);
+}
+
+.bin.is-empty {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1.5px dashed rgba(255, 255, 255, 0.34);
+  color: var(--label);
+}
+
+.bin.is-missing {
+  background: transparent;
+  cursor: default;
+}
+
+a.bin:active,
+button.bin:active {
+  transform: translateY(1px);
+}
+
+.bin-code {
+  font-family: var(--font-stencil);
+  font-weight: 800;
+  font-size: 1.1rem;
+  line-height: 1;
   white-space: nowrap;
 }
 
-.drawer-meta {
-  font-size: 0.82rem;
+.bin-meta {
+  font-size: 0.7rem;
+  line-height: 1.1;
   color: var(--ink-2);
+  white-space: nowrap;
 }
 
-.drawer-flag {
+.bin.is-empty .bin-meta {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.shelf-row.is-roomy .bin {
+  min-height: 68px;
+}
+
+.shelf-row.is-roomy .bin-code {
+  font-size: 1.45rem;
+}
+
+.shelf-row.is-roomy .bin-meta {
+  font-size: 0.8rem;
+}
+
+.shelf-row.is-tight .bin {
+  min-height: 38px;
+}
+
+.shelf-row.is-tight .bin-code {
+  font-size: 0.9rem;
+}
+
+/* Pièce en alerte dans le casier : pastille jaune (stock bas) ou rouge (rupture). */
+.bin-flag {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 11px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
+  top: 3px;
+  right: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
   background: var(--signal);
+  box-shadow: 0 0 0 1.5px var(--drawer);
+}
+
+.bin-flag.is-red {
+  background: var(--rupture);
+}
+
+/* Quantité de la pièce déjà rangée dans ce casier (choix d'un casier). */
+.bin-mark {
+  position: absolute;
+  right: -3px;
+  bottom: -6px;
+  z-index: 1;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: var(--bleu);
+  color: var(--bleu-ink);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Casier cherché : il s'allume. */
+.bin.is-hit {
+  z-index: 1;
+  background: var(--signal);
+  border: 0;
+  border-bottom: 2px solid #b58800;
+  color: var(--signal-ink);
+  box-shadow: 0 0 0 3px var(--signal), 0 0 16px 3px color-mix(in srgb, var(--signal) 65%, transparent);
+}
+
+.bin.is-hit .bin-meta {
   color: var(--signal-ink);
 }
 
-.drawer-flag.is-red {
-  background: var(--rupture);
-  color: #fff;
-}
-
-.drawer.is-active {
-  outline: 3px solid var(--bleu);
-  outline-offset: 1px;
-}
-
-/* Cases sans casier : l'armoire garde sa forme réelle. */
-.drawer-hole {
-  min-height: 112px;
-  border-radius: 6px;
-  border: 1.5px dashed rgba(255, 255, 255, 0.3);
-}
-
-/* Tiroirs serrés (3 à 6 colonnes) */
-.cabinet.is-dense {
-  gap: 6px;
-  padding: 6px;
-}
-
-.cabinet.is-dense > .drawer-hole {
-  min-height: 58px;
-  border-radius: 5px;
-}
-
-.drawer.is-dense {
-  gap: 4px;
-  padding: 7px 2px 6px;
-  border-radius: 5px;
-}
-
-.drawer.is-dense .ctag-num {
-  font-size: 1.3rem;
-  padding: 2px 6px 1px;
-  min-width: 1.5em;
-}
-
-.drawer.is-dense .drawer-handle {
-  width: 52%;
-  height: 4px;
-}
-
-.drawer.is-dense .drawer-meta {
-  font-size: 0.72rem;
-  line-height: 1.15;
-}
-
-.drawer.is-dense .drawer-flag {
-  top: -5px;
-  right: -4px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  font-size: 0.68rem;
+.bin.is-selected {
   z-index: 1;
+  outline: 3px solid var(--bleu);
+  outline-offset: 2px;
 }
 
-/* Petits tiroirs (7 colonnes et plus, ou aperçu de l'accueil) : numéro et alerte */
-.cabinet.is-mini {
-  gap: 4px;
-  padding: 5px;
-  border-radius: 10px;
+/* Aperçu du réglage : casiers à créer en pointillés. */
+.bin.is-new {
+  background: transparent;
+  border: 1.5px dashed var(--label);
+  color: var(--label);
 }
 
-.cabinet.is-mini > .drawer-hole {
-  min-height: 30px;
-  border-radius: 4px;
+.bin.is-new .bin-meta {
+  color: var(--label);
 }
 
-.drawer.is-mini {
-  gap: 0;
-  padding: 4px 2px;
-  border-radius: 4px;
-  border-top-width: 1px;
-  border-bottom-width: 2px;
+.shelf.is-preview .bin {
+  cursor: default;
 }
 
-.drawer.is-mini .ctag {
-  border-width: 1.5px;
+/* Repère (page d'un casier, fiche d'une pièce) : l'étagère en petit. */
+.shelf.is-compact {
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 5px;
+}
+
+.shelf.is-compact .shelf-lvl {
+  font-size: 0.82rem;
+}
+
+.shelf.is-compact .shelf-row {
+  gap: 3px;
+  padding: 3px 4px 6px;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2);
+}
+
+.shelf.is-compact .bin {
+  min-height: 24px;
+  padding: 2px 1px;
   border-radius: 3px;
 }
 
-.drawer.is-mini .ctag-num {
+.shelf.is-compact .bin.is-empty {
+  border-width: 1px;
+}
+
+.shelf.is-compact .bin-code {
+  font-size: 0.82rem;
+}
+
+.shelf-legend {
+  margin-top: 10px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.shelf-legend-code {
+  display: inline-block;
+  margin-right: 2px;
+  padding: 1px 6px;
+  border: 1.5px solid var(--frame);
+  border-radius: 3px;
+  background: var(--label);
+  color: #1c2328;
+  font-family: var(--font-stencil);
+  font-weight: 800;
   font-size: 0.98rem;
-  padding: 2px 4px 1px;
-  min-width: 1.4em;
+  line-height: 1.2;
 }
 
-.cabinet.is-narrow .drawer.is-mini .ctag-num {
-  font-size: 0.78rem;
-  padding: 1px 2px 0;
+/* Bandeau des étagères en miniature, côte à côte comme dans l'atelier */
+.shelf-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -2px 8px;
+  padding: 4px 2px 8px;
+  scrollbar-width: none;
+}
+
+.shelf-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.shelf-mini {
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: 62px;
+  padding: 6px 5px 5px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.shelf-mini.is-on {
+  border-color: var(--bleu);
+  background: var(--bleu-soft);
+}
+
+.mini-body {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 3px;
+  border-radius: 4px;
+  background: var(--shelf-body);
+}
+
+.mini-row {
+  display: flex;
+  gap: 1px;
+  height: 5px;
+}
+
+.mini-cell {
+  flex: 1;
   min-width: 0;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.16);
 }
 
-.drawer.is-mini.is-empty .ctag {
-  opacity: 0.55;
+.mini-cell.is-full {
+  background: var(--drawer);
 }
 
-.drawer.is-mini .drawer-flag {
-  top: -4px;
-  right: -3px;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 3px;
-  font-size: 0.6rem;
-  z-index: 1;
+.mini-cell.is-alert {
+  background: var(--signal);
 }
 
-/* ---------- Réglage de la disposition ---------- */
+.mini-cell.is-hit {
+  background: var(--bleu);
+}
+
+.mini-letter {
+  font-family: var(--font-stencil);
+  font-weight: 800;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.shelf-mini.is-add {
+  align-self: stretch;
+  place-content: center;
+  min-height: 72px;
+  border: 2px dashed var(--line);
+  background: transparent;
+  color: var(--ink-2);
+}
+
+/* Page d'un casier : la plaque A | 3 | 05 */
+.casier-where {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.casier-where-text {
+  font-weight: 600;
+}
+
+.code-plate {
+  display: inline-grid;
+  grid-auto-flow: column;
+  border: 2.5px solid var(--frame);
+  border-radius: 6px;
+  background: var(--label);
+  color: #1c2328;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.code-seg {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 14px 5px;
+}
+
+.code-seg + .code-seg {
+  border-left: 1.5px dashed #9aa4a9;
+}
+
+.code-seg b {
+  font-family: var(--font-stencil);
+  font-weight: 800;
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.code-seg small {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #4c5860;
+}
+
+/* Fiche d'une pièce : où la trouver */
+.locator {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.locator-item {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.locator-text p {
+  margin: 3px 0 0;
+  font-size: 0.9rem;
+}
+
+.locator-code {
+  margin-right: 2px;
+  font-family: var(--font-stencil);
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: var(--bleu-text);
+  text-decoration: none;
+}
+
+/* Choix d'un casier (fiche, entrées de stock) */
+.picker-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.picker-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+.code-explain {
+  margin-bottom: 14px;
+}
+
+.code-hint:not(:empty) {
+  margin-bottom: 10px;
+}
+
+.details > summary {
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Réglage d'une étagère ---------- */
 .layout-size {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-}
-
-.check-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 14px;
-  padding: 14px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-}
-
-.layout-grid {
-  display: grid;
-  gap: 5px;
-  padding: 6px;
-  margin-bottom: 10px;
-  border-radius: 10px;
-  background: var(--frame);
-}
-
-.layout-cell {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  aspect-ratio: 3 / 2;
-  padding: 0;
-  border: 0;
-  border-bottom: 2px solid var(--drawer-edge);
-  border-radius: 4px;
-  background: var(--drawer);
-  color: var(--ink);
-  font: inherit;
-  font-family: var(--font-stencil);
-  font-weight: 800;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.layout-grid.is-square .layout-cell {
-  aspect-ratio: 1;
-}
-
-.layout-cell.is-hole {
-  background: transparent;
-  border: 1.5px dashed rgba(255, 255, 255, 0.35);
-}
-
-.layout-cell.is-new {
-  background: transparent;
-  color: var(--label);
-  border: 1.5px dashed var(--label);
-}
-
-.layout-cell.is-selected {
-  position: relative;
-  z-index: 1;
-  outline: 3px solid var(--signal);
-  outline-offset: 1px;
-}
-
-.layout-out {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.layout-out .layout-cell {
-  width: 56px;
-  font-size: 1.15rem;
-  border: 1.5px solid var(--line);
 }
 
 /* ---------- Listes ---------- */
@@ -1140,13 +1327,26 @@ textarea:focus {
 
 .loc-line {
   display: grid;
-  grid-template-columns: 96px 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
 }
 
-.loc-line .loc-spot {
-  grid-column: 1 / -1;
+/* Ligne 1 : le casier (choisi sur l'étagère) et la corbeille ; ligne 2 : quantité et précision. */
+.loc-line > .picker-btn {
+  grid-area: 1 / 1 / 2 / 3;
+}
+
+.loc-line > .icon-btn {
+  grid-area: 1 / 3 / 2 / 4;
+}
+
+.loc-line > .stepper {
+  grid-area: 2 / 1 / 3 / 2;
+}
+
+.loc-line > .loc-spot {
+  grid-area: 2 / 2 / 3 / 4;
 }
 
 .form-footer {

@@ -4,6 +4,7 @@
 import { normalize } from './text.js';
 import { COLORS, MATERIALS } from './vocab.js';
 import { totalQty } from './stock.js';
+import { casierCode } from './shelves.js';
 
 export const CSV_COLUMNS = [
   'Nom', 'Type', 'Références', 'Emplacements', 'Quantité totale', "Seuil d'alerte",
@@ -21,7 +22,7 @@ export function partsToRows(parts, ctx) {
       p.category || '',
       p.refs || '',
       (p.locations || [])
-        .map((l) => `${ctx.casiersById.get(l.casierId)?.number ?? '?'}:${l.qty}`)
+        .map((l) => `${casierCode(ctx.casiersById.get(l.casierId))}:${l.qty}`)
         .join(', '),
       totalQty(p),
       p.minQty ?? 0,
@@ -44,7 +45,7 @@ const ALIASES = {
   category: ['type', 'categorie', 'famille'],
   refs: ['references', 'reference', 'ref', 'refs'],
   locations: ['emplacements', 'emplacement'],
-  casier: ['casier', 'n casier', 'numero casier'],
+  casier: ['casier', 'n casier', 'numero casier', 'code casier'],
   qty: ['quantite', 'qte', 'stock', 'quantite totale'],
   minQty: ["seuil d'alerte", 'seuil', 'stock mini', 'minimum'],
   machines: ['machines', 'machine', 'compatibilite', 'machines compatibles'],
@@ -82,7 +83,7 @@ function num(value) {
   return Number.isFinite(n) ? n : 0;
 }
 
-/** "3:5, 7:2" ou "3=5; 7" → [{casierNumber:'3', qty:5}, {casierNumber:'7', qty:0}] */
+/** "A305:5, B1002:2" ou "A305=5; 7" → [{casier:'A305', qty:5}, …, {casier:'7', qty:0}] (code ou ancien n°) */
 export function parseLocations(text) {
   return String(text ?? '')
     .split(/[,;\/]+/)
@@ -90,7 +91,7 @@ export function parseLocations(text) {
     .filter(Boolean)
     .map((s) => {
       const [c, q] = s.split(/\s*[:=x×]\s*/);
-      return { casierNumber: c.replace(/^casier\s*/i, '').trim(), qty: q == null ? 0 : Math.max(0, Math.round(num(q))) };
+      return { casier: c.replace(/^casier\s*/i, '').trim().toUpperCase(), qty: q == null ? 0 : Math.max(0, Math.round(num(q))) };
     });
 }
 
@@ -110,7 +111,7 @@ export function rowsToRecords(rows) {
     }
     let locations = parseLocations(get(row, 'locations'));
     if (!locations.length && get(row, 'casier')) {
-      locations = [{ casierNumber: get(row, 'casier'), qty: Math.max(0, Math.round(num(get(row, 'qty')))) }];
+      locations = [{ casier: get(row, 'casier').toUpperCase(), qty: Math.max(0, Math.round(num(get(row, 'qty')))) }];
     }
     records.push({
       name,

@@ -11,12 +11,12 @@ import { partView } from './views/part.js';
 import { partFormView } from './views/part-form.js';
 import { identifyView } from './views/identify.js';
 import { casiersView, casierView, countView } from './views/casiers.js';
-import { layoutView } from './views/layout.js';
+import { shelvesView, shelfEditView } from './views/shelf-settings.js';
 import { machinesView, machineView, machineFormView } from './views/machines.js';
 import { suppliersView, supplierView, supplierFormView } from './views/suppliers.js';
 import { ordersView } from './views/orders.js';
 import { historyView } from './views/history.js';
-import { moreView, backupView, photoGuideView, casiersSettingsView, applyTheme, storedTheme } from './views/more.js';
+import { moreView, backupView, photoGuideView, applyTheme, storedTheme } from './views/more.js';
 
 applyTheme(storedTheme());
 
@@ -26,7 +26,9 @@ route('/piece/nouvelle', partFormView);
 route('/piece/:id/modifier', partFormView);
 route('/piece/:id', partView);
 route('/identifier', identifyView);
-route('/casiers/disposition', layoutView);
+route('/casiers/disposition', shelvesView); // ancienne adresse
+route('/etageres', shelvesView);
+route('/etagere/:letter', shelfEditView);
 route('/casiers', casiersView);
 route('/casier/:id/inventaire', countView);
 route('/casier/:id', casierView);
@@ -41,13 +43,13 @@ route('/fournisseur/:id', supplierView);
 route('/commandes', ordersView);
 route('/historique', historyView);
 route('/plus', moreView);
-route('/plus/casiers', casiersSettingsView);
+route('/plus/casiers', shelvesView); // ancienne adresse
 route('/sauvegarde', backupView);
 route('/guide-photo', photoGuideView);
 
 const TABS = [
   { href: '#/', label: 'Accueil', icon: 'home', match: (p) => p === '/' },
-  { href: '#/pieces', label: 'Pièces', icon: 'parts', match: (p) => p.startsWith('/piece') || p.startsWith('/casier') },
+  { href: '#/pieces', label: 'Pièces', icon: 'parts', match: (p) => p.startsWith('/piece') || p.startsWith('/casier') || p.startsWith('/etagere') },
   { href: '#/identifier', label: 'Identifier', icon: 'identify', match: (p) => p.startsWith('/identifier'), main: true },
   { href: '#/commandes', label: 'Commandes', icon: 'orders', match: (p) => p.startsWith('/commandes') },
   { href: '#/plus', label: 'Plus', icon: 'more', match: (p) => /^\/(plus|machine|fournisseur|historique|sauvegarde|guide)/.test(p) },

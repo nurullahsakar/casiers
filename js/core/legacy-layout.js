@@ -1,14 +1,9 @@
-// Disposition du meuble : une grille de colonnes × lignes vue de face
-// (colonne 1 à gauche, ligne 1 en haut). Les numéros restent ceux des
-// étiquettes ; la disposition dit seulement où se trouve chaque casier.
+// Ancienne disposition (avant les étagères) : une seule armoire en grille
+// colonnes × lignes de casiers numérotés 1, 2, 3… Ne sert plus qu'à convertir
+// les données d'une version précédente (voir fromNumbered dans shelves.js).
 
 export const MAX_COLS = 12;
 export const MAX_ROWS = 40;
-
-export const ORDERS = [
-  { id: 'col', label: 'Colonne par colonne', hint: 'de haut en bas, puis la colonne suivante' },
-  { id: 'row', label: 'Ligne par ligne', hint: 'de gauche à droite, puis la ligne suivante' },
-];
 
 const clampInt = (v, min, max, fallback) => {
   const n = Math.round(Number(v));
@@ -83,22 +78,3 @@ export function arrange(casiers, layout, { keep = true } = {}) {
   }
   return { grid, unplaced, pos };
 }
-
-/** Les n plus petits numéros libres, pour compléter l'armoire. */
-export function missingNumbers(casiers, n) {
-  const used = new Set(casiers.map((c) => Number(c.number)));
-  const out = [];
-  for (let k = 1; out.length < n; k++) if (!used.has(k)) out.push(k);
-  return out;
-}
-
-/** « n° 11 à 50 », « n° 9, 10, 13… » */
-export function numbersLabel(nums) {
-  if (!nums.length) return '';
-  if (nums.length === 1) return `n° ${nums[0]}`;
-  const contiguous = nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
-  if (contiguous) return `n° ${nums[0]} à ${nums[nums.length - 1]}`;
-  return `n° ${nums.slice(0, 3).join(', ')}${nums.length > 3 ? '…' : ''}`;
-}
-
-export const positionLabel = (p) => (p ? `Colonne ${p.col}, ligne ${p.row}` : 'Hors de l’armoire');

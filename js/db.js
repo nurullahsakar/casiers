@@ -66,6 +66,12 @@ export const idb = {
       const s = t.objectStore(store);
       for (const k of keys) s.delete(k);
     }),
+  /** Plusieurs écritures en une seule transaction : tout passe ou rien. */
+  batch: ({ put = {}, del = {} }) =>
+    run([...new Set([...Object.keys(put), ...Object.keys(del)])], 'readwrite', (t) => {
+      for (const [store, values] of Object.entries(put)) for (const v of values) t.objectStore(store).put(v);
+      for (const [store, keys] of Object.entries(del)) for (const k of keys) t.objectStore(store).delete(k);
+    }),
   clearAll: () =>
     run(STORES, 'readwrite', (t) => {
       for (const s of STORES) t.objectStore(s).clear();

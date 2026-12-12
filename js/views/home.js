@@ -3,7 +3,8 @@ import { repo } from '../repo.js';
 import { section } from '../components.js';
 import { reorderState, stockStatus } from '../core/stock.js';
 import { plural } from '../core/text.js';
-import { cabinetGrid } from './casiers.js';
+import { casierCode } from '../core/shelves.js';
+import { shelfStrip, occupancy } from './shelves.js';
 import { movementRow } from './history.js';
 import { navigate } from '../router.js';
 import { loadDemo } from '../demo.js';
@@ -24,7 +25,7 @@ export async function homeView() {
   const input = h('input', {
     type: 'search',
     name: 'q',
-    placeholder: 'Nom, référence, machine…',
+    placeholder: 'Nom, référence, machine, casier…',
     'aria-label': 'Rechercher une pièce',
     enterkeyhint: 'search',
     autocomplete: 'off',
@@ -78,11 +79,12 @@ export async function homeView() {
   const onboarding = !parts.length
     ? section('Pour commencer', h('div', { class: 'empty' },
         h('p', { class: 'empty-title' }, 'Le stock est vide'),
-        h('p', null, 'Faites l’inventaire casier par casier : ouvrez un casier, ajoutez chaque pièce avec une photo et ses références. Ou importez un tableur existant.'),
+        h('p', null, 'Décrivez d’abord vos étagères (niveaux, casiers par niveau), puis faites l’inventaire casier par casier : ouvrez un casier, ajoutez chaque pièce avec une photo et ses références. Ou importez un tableur existant.'),
         h('div', { class: 'row-actions', style: { width: '100%' } },
-          h('a', { class: 'btn btn-primary', href: '#/casier/c1' }, 'Commencer par le casier 1'),
-          h('a', { class: 'btn', href: '#/sauvegarde' }, 'Importer un tableur')
+          h('a', { class: 'btn btn-primary', href: '#/etageres' }, 'Décrire mes étagères'),
+          h('a', { class: 'btn', href: repo.casiers()[0] ? `#/casier/${repo.casiers()[0].id}` : '#/casiers' }, `Commencer par ${repo.casiers()[0] ? casierCode(repo.casiers()[0]) : 'un casier'}`)
         ),
+        h('a', { class: 'btn btn-block', href: '#/sauvegarde' }, 'Importer un tableur'),
         h('button', {
           class: 'btn btn-block',
           type: 'button',
@@ -112,7 +114,7 @@ export async function homeView() {
       alerts.length ? h('div', { class: 'alerts' }, alerts) : null
     ),
     onboarding,
-    section('Les casiers', cabinetGrid({ compact: true }), {
+    section('Les étagères', shelfStrip({ occ: occupancy(), href: (l) => `#/casiers?etagere=${l}` }), {
       action: h('a', { href: '#/casiers' }, 'Vue détaillée'),
     }),
     moves.length

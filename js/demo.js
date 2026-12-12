@@ -18,7 +18,7 @@ const SUPPLIERS = [
   { key: 'quinc', name: 'Quincaillerie du centre', phone: '01 11 22 33 44' },
 ];
 
-// [nom, type, réfs, casier:qté, seuil, machines, couleur, matière, dims, fournisseur, réf fournisseur, prix, dessin]
+// [nom, type, réfs, casier (1 à 10, réparti sur les étagères):qté, seuil, machines, couleur, matière, dims, fournisseur, réf fournisseur, prix, dessin]
 const PARTS = [
   ['Roulement de broche', 'Roulement', '6204-2RS\nSKF 6204', [[3, 4]], 2, ['tour'], 'metal', 'metal', 'Ø47 x Ø20 x 14', 'roul', 'RT-6204-2RS', 6.9, 'bearing'],
   ['Roulement de poulie', 'Roulement', '6205 ZZ', [[3, 1]], 2, ['comp'], 'metal', 'metal', 'Ø52 x Ø25 x 15', 'roul', 'RT-6205-ZZ', 7.5, 'bearing'],
@@ -139,10 +139,13 @@ export async function loadDemo() {
     const { key, ...rest } = s;
     supplierIds[key] = (await repo.saveSupplier(rest)).id;
   }
-  await repo.saveCasier({ ...repo.casierByNumber(1), label: 'Courroies' });
-  await repo.saveCasier({ ...repo.casierByNumber(2), label: 'Électricité' });
-  await repo.saveCasier({ ...repo.casierByNumber(3), label: 'Roulements' });
-  await repo.saveCasier({ ...repo.casierByNumber(5), label: 'Joints' });
+  // Les exemples se répartissent sur les casiers existants, quelle que soit la forme des étagères.
+  const all = repo.casiers();
+  const casierFor = (n) => all[Math.floor(((n - 1) * all.length) / 10) % all.length];
+  await repo.saveCasier({ id: casierFor(1).id, label: 'Courroies' });
+  await repo.saveCasier({ id: casierFor(2).id, label: 'Électricité' });
+  await repo.saveCasier({ id: casierFor(3).id, label: 'Roulements' });
+  await repo.saveCasier({ id: casierFor(5).id, label: 'Joints' });
 
   const drawn = new Map();
   for (const [name, category, refs, locs, minQty, machines, color, material, dims, sup, supRef, price, kind] of PARTS) {
@@ -161,7 +164,7 @@ export async function loadDemo() {
       description: '',
       notes: '',
       attrs: { color, material, dims },
-      locations: locs.map(([n, qty]) => ({ casierId: repo.casierByNumber(n).id, qty, spot: '' })),
+      locations: locs.map(([n, qty]) => ({ casierId: casierFor(n).id, qty, spot: '' })),
       minQty,
       machineIds: machines.map((k) => machineIds[k]),
       sources: sup ? [{ supplierId: supplierIds[sup], supplierRef: supRef, price, url: '', leadTime: sup === 'roul' ? '48 h' : '' }] : [],

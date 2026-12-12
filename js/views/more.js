@@ -51,13 +51,13 @@ export async function moreView() {
     h('div', { class: 'list' },
       linkRow('#/machines', 'machine', 'Machines', plural(stats.machines, 'machine', 'machines')),
       linkRow('#/fournisseurs', 'truck', 'Fournisseurs', plural(stats.suppliers, 'fournisseur', 'fournisseurs')),
-      linkRow('#/casiers', 'grid', 'Casiers', plural(stats.casiers, 'casier', 'casiers')),
+      linkRow('#/casiers', 'grid', 'Étagères et casiers', `${plural(stats.shelves, 'étagère', 'étagères')}, ${plural(stats.casiers, 'casier', 'casiers')}`),
       linkRow('#/historique', 'history', 'Historique des mouvements', 'Sorties, ajouts, réceptions, comptages')
     ),
     section('Données', h('div', { class: 'list' },
       linkRow('#/sauvegarde', 'download', 'Sauvegarde et tableur', repo.meta('lastExport') ? `Dernière sauvegarde le ${formatDate(repo.meta('lastExport'))}` : 'Aucune sauvegarde pour l’instant'),
       linkRow('#/guide-photo', 'camera', 'Bien photographier les pièces', 'Fond, lumière, gabarit à imprimer'),
-      linkRow('#/plus/casiers', 'edit', 'Gérer les casiers', 'Disposition, noms, ajout, retrait')
+      linkRow('#/etageres', 'edit', 'Régler les étagères', 'Lettres, niveaux, casiers par niveau')
     )),
     section('Affichage', h('div', { class: 'list' }, h('div', { class: 'kv' }, h('label', { for: 'theme' }, 'Thème'), Object.assign(themeSel, { id: 'theme', style: 'width:auto' })))),
     section('À propos', h('div', { class: 'list notes' },
@@ -68,9 +68,13 @@ export async function moreView() {
     section(null, h('button', {
       class: 'btn btn-ghost-danger btn-block', type: 'button',
       onclick: async () => {
-        const ok = await confirmSheet('Tout effacer ?', 'Toutes les pièces, photos, machines, fournisseurs et mouvements seront supprimés de ce téléphone. Faites une sauvegarde avant si besoin.', { ok: 'Tout effacer', danger: true });
+        const ok = await confirmSheet('Tout effacer ?', 'Toutes les pièces, photos, machines, fournisseurs et mouvements seront supprimés de ce téléphone. Les étagères et leurs casiers restent en place. Faites une sauvegarde avant si besoin.', { ok: 'Tout effacer', danger: true });
         if (!ok) return;
-        await repo.replaceAll({});
+        // La description des étagères (le meuble réel) est gardée ; le reste repart de zéro.
+        await repo.replaceAll({
+          casiers: repo.casiers().map(({ id, shelf, level, slot }) => ({ id, shelf, level, slot, label: '', notes: '' })),
+          meta: [{ key: 'shelves', value: repo.shelves() }],
+        });
         toast('Données effacées');
         navigate('#/', { replace: true });
       },
@@ -141,7 +145,8 @@ export function backupView() {
     const go = await sheet('Importer le tableur', (close) =>
       h('div', { class: 'stack' },
         h('p', null, `${plural(prep.count, 'ligne', 'lignes')} à importer, dont ${plural(prep.updates, 'fiche existante mise à jour', 'fiches existantes mises à jour')} (même nom).`),
-        prep.unknownCasiers.length ? h('p', { class: 'hint' }, `Casiers créés : ${prep.unknownCasiers.join(', ')}.`) : null,
+        prep.created.length ? h('p', { class: 'hint' }, `Casiers ajoutés aux étagères : ${prep.created.join(', ')}.`) : null,
+        prep.unknown.length ? h('p', { class: 'hint' }, `Emplacements non reconnus, ignorés : ${prep.unknown.join(', ')}. Un emplacement s’écrit avec le code du casier, par exemple A305.`) : null,
         prep.errors.length ? h('div', { class: 'list notes hint' }, prep.errors.slice(0, 6).join('\n')) : null,
         h('div', { class: 'row-actions' },
           h('button', { class: 'btn', type: 'button', onclick: () => close(false) }, 'Annuler'),
@@ -166,7 +171,7 @@ export function backupView() {
       h('p', { class: 'hint' }, 'La restauration sert aussi à passer sur un nouveau téléphone.')
     )),
     section('Tableur', h('div', { class: 'stack' },
-      h('p', { class: 'lead' }, 'Pour démarrer l’inventaire depuis un fichier existant, ou pour imprimer l’état du stock. Colonnes reconnues : Nom, Type, Références, Emplacements (« 3:4, 7:1 » = casier:quantité) ou Casier + Quantité, Seuil d’alerte, Machines, Couleur, Matière, Dimensions, Fournisseur, Réf. fournisseur, Prix, Lien commande, Notes.'),
+      h('p', { class: 'lead' }, 'Pour démarrer l’inventaire depuis un fichier existant, ou pour imprimer l’état du stock. Colonnes reconnues : Nom, Type, Références, Emplacements (« A305:4, B102:1 » = casier:quantité) ou Casier + Quantité, Seuil d’alerte, Machines, Couleur, Matière, Dimensions, Fournisseur, Réf. fournisseur, Prix, Lien commande, Notes.'),
       csvBtn,
       importBtn,
       tplBtn
@@ -176,46 +181,6 @@ export function backupView() {
           h('p', { class: 'lead' }, 'Charge une vingtaine de pièces fictives réparties dans les casiers, avec machines et fournisseurs.'),
           h('button', { class: 'btn btn-block', type: 'button', onclick: async () => { await loadDemo(); toast('Exemples chargés'); navigate('#/', { replace: true }); } }, 'Charger les exemples')))
       : null
-  );
-}
-
-export function casiersSettingsView() {
-  const list = repo.casiers();
-  const add = async () => {
-    const max = Math.max(0, ...list.map((c) => Number(c.number) || 0));
-    await repo.saveCasier({ number: max + 1, label: '', notes: '' });
-    toast(`Casier ${max + 1} ajouté`);
-    rerender();
-  };
-  return h('div', null,
-    topbar('Gérer les casiers', { back: '#/plus', sub: 'Numéro et nom affichés sur les étiquettes' }),
-    h('div', { class: 'list', style: { marginBottom: '14px' } },
-      linkRow('#/casiers/disposition', 'grid', 'Disposition de l’armoire', (({ cols, rows }) => `${cols} colonne${cols > 1 ? 's' : ''} × ${rows} ligne${rows > 1 ? 's' : ''}, place de chaque casier`)(repo.layout()))
-    ),
-    h('div', { class: 'list' }, list.map((c) => {
-      const count = repo.partsInCasier(c.id).length;
-      const label = h('input', { type: 'text', value: c.label || '', placeholder: 'Nom (facultatif)', 'aria-label': `Nom du casier ${c.number}`, autocomplete: 'off' });
-      label.addEventListener('change', async () => {
-        await repo.saveCasier({ ...c, label: label.value.trim() });
-        toast(`Casier ${c.number} renommé`);
-      });
-      return h('div', { class: 'count-row', style: { gridTemplateColumns: 'auto 1fr auto' } },
-        h('span', { class: 'ctag ctag-lg' }, h('span', { class: 'ctag-num' }, String(c.number))),
-        h('div', { class: 'stack-sm' }, label, h('span', { class: 'hint' }, count ? plural(count, 'référence', 'références') : 'Vide')),
-        h('button', {
-          class: 'icon-btn', type: 'button', 'aria-label': `Retirer le casier ${c.number}`, disabled: count > 0,
-          title: count ? 'Videz le casier avant de le retirer' : null,
-          onclick: async () => {
-            const ok = await confirmSheet(`Retirer le casier ${c.number} ?`, 'Il est vide : il disparaîtra simplement de la liste.', { ok: 'Retirer', danger: true });
-            if (!ok) return;
-            await repo.deleteCasier(c.id);
-            rerender();
-          },
-        }, icon('trash'))
-      );
-    })),
-    h('button', { class: 'btn btn-block', type: 'button', style: { marginTop: '14px' }, onclick: add }, icon('plus'), 'Ajouter un casier'),
-    h('p', { class: 'hint', style: { marginTop: '10px' } }, 'Un casier ne peut être retiré que vide : déplacez d’abord ses pièces depuis leur fiche.')
   );
 }
 

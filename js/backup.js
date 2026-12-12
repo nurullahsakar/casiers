@@ -3,6 +3,7 @@
 import { repo } from './repo.js';
 import { toCSV, parseCSV } from './core/csv.js';
 import { partsToRows, rowsToRecords, CSV_COLUMNS } from './core/inventory-csv.js';
+import { parseCode } from './core/shelves.js';
 
 const blobToDataURL = (blob) =>
   new Promise((resolve, reject) => {
@@ -80,8 +81,8 @@ export function exportCSV() {
 export function csvTemplate() {
   const rows = [
     CSV_COLUMNS,
-    ['Roulement de broche', 'Roulement', '6204-2RS', '3:4', '', '2', 'Tour n° 2', 'Métal nu', 'Métal', 'Ø47 x Ø20 x 14', 'Roulements Express', 'RE-6204', '6,90', '', ''],
-    ['Courroie moteur', 'Courroie', 'A42', '1:2, 5:1', '', '1', 'Compresseur', 'Noir', 'Caoutchouc', '13 x 1070', '', '', '', '', 'Vérifier la tension'],
+    ['Roulement de broche', 'Roulement', '6204-2RS', 'A302:4', '', '2', 'Tour n° 2', 'Métal nu', 'Métal', 'Ø47 x Ø20 x 14', 'Roulements Express', 'RE-6204', '6,90', '', ''],
+    ['Courroie moteur', 'Courroie', 'A42', 'A101:2, A205:1', '', '1', 'Compresseur', 'Noir', 'Caoutchouc', '13 x 1070', '', '', '', '', 'Vérifier la tension'],
   ];
   return { blob: new Blob([toCSV(rows)], { type: 'text/csv;charset=utf-8' }), filename: 'casiers-modele-import.csv' };
 }
@@ -90,13 +91,23 @@ export function csvTemplate() {
 export async function prepareCSVImport(file) {
   const { records, errors } = rowsToRecords(parseCSV(await file.text()));
   const existing = new Map(repo.parts().map((p) => [p.name.trim().toLowerCase(), p]));
-  const unknownCasiers = new Set();
-  for (const r of records) for (const l of r.locations) if (!repo.casierByNumber(l.casierNumber)) unknownCasiers.add(l.casierNumber);
+  // Emplacement : code de casier (A305), l'étagère est agrandie au besoin ; ou ancien numéro (12).
+  const find = (token) => repo.casierByCode(token) || repo.casierByOldNumber(token);
+  const toCreate = new Set();
+  const unknown = new Set();
+  for (const r of records) {
+    for (const l of r.locations) {
+      if (find(l.casier)) continue;
+      if (parseCode(l.casier)) toCreate.add(l.casier);
+      else unknown.add(l.casier);
+    }
+  }
   const updates = records.filter((r) => existing.has(r.name.trim().toLowerCase())).length;
 
   async function apply() {
-    for (const n of unknownCasiers) {
-      await repo.saveCasier({ number: /^\d+$/.test(n) ? Number(n) : n, label: '', notes: '' });
+    for (const code of toCreate) {
+      const a = parseCode(code);
+      await repo.ensureCasierAt(a.shelf, a.level, a.slot);
     }
     let created = 0;
     let updated = 0;
@@ -111,7 +122,7 @@ export async function prepareCSVImport(file) {
       const prev = existing.get(r.name.trim().toLowerCase());
       const locations = r.locations
         .map((l) => {
-          const casierId = repo.casierByNumber(l.casierNumber)?.id;
+          const casierId = find(l.casier)?.id;
           const spot = prev?.locations?.find((x) => x.casierId === casierId)?.spot || '';
           return { casierId, qty: l.qty, spot };
         })
@@ -139,5 +150,5 @@ export async function prepareCSVImport(file) {
     return { created, updated };
   }
 
-  return { count: records.length, updates, errors, unknownCasiers: [...unknownCasiers], apply };
+  return { count: records.length, updates, errors, created: [...toCreate], unknown: [...unknown], apply };
 }

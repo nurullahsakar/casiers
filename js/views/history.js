@@ -1,6 +1,7 @@
 import { h, emptyState, formatDate } from '../ui.js';
 import { repo } from '../repo.js';
 import { topbar } from '../components.js';
+import { casierCode } from '../core/shelves.js';
 import { rerender, setQuery } from '../router.js';
 
 export const KIND_LABEL = {
@@ -14,7 +15,7 @@ export const KIND_LABEL = {
 export function movementRow(m, { showPart = true, showDate = true } = {}) {
   const machine = m.machineId ? repo.machine(m.machineId) : null;
   const detail = [
-    `${KIND_LABEL[m.kind] || m.kind}, casier ${m.casierNumber}`,
+    `${KIND_LABEL[m.kind] || m.kind}, casier ${repo.casier(m.casierId) ? casierCode(repo.casier(m.casierId)) : m.casierCode || m.casierNumber || '?'}`,
     machine ? `pour ${machine.name}` : null,
     m.note || null,
   ].filter(Boolean).join(' – ');

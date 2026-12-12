@@ -7,6 +7,8 @@ import { totalQty, reorderState, stockStatus, suggestedOrderQty } from '../core/
 import { colorById, materialById } from '../core/vocab.js';
 import { rerender, navigate } from '../router.js';
 import { takeOutSheet, putInSheet, transferSheet, orderSheet, receiveSheet, undoToast } from './stock-sheets.js';
+import { casierCode } from '../core/shelves.js';
+import { locator } from './shelves.js';
 import { movementRow } from './history.js';
 import { contactButtons } from './suppliers.js';
 
@@ -42,7 +44,7 @@ export async function partView({ id }) {
   const locs = part.locations || [];
   const quick = async (casierId, delta) => {
     const m = await repo.move(id, casierId, delta, { kind: delta < 0 ? 'sortie' : 'entree' });
-    if (m) undoToast(delta < 0 ? `1 sortie du casier ${m.casierNumber}` : `1 ajoutée au casier ${m.casierNumber}`, m);
+    if (m) undoToast(delta < 0 ? `1 sortie de ${m.casierCode}` : `1 ajoutée dans ${m.casierCode}`, m);
     rerender();
   };
   const locations = locs.length
@@ -52,11 +54,11 @@ export async function partView({ id }) {
           casierTag(c || l.casierId, null, { size: 'lg', link: true }),
           h('div', { class: 'loc-info' },
             h('div', { class: 'loc-qty num' }, String(l.qty), h('small', null, 'en stock')),
-            h('div', { class: 'row-sub' }, [c?.label, l.spot].filter(Boolean).join(' – ') || `Casier ${c?.number ?? '?'}`)
+            h('div', { class: 'row-sub' }, [c?.label, l.spot].filter(Boolean).join(' – ') || `Casier ${casierCode(c)}`)
           ),
           h('div', { class: 'loc-buttons' },
-            h('button', { class: 'qty-btn is-out', type: 'button', 'aria-label': `Sortir 1 du casier ${c?.number}`, disabled: l.qty <= 0, onclick: () => quick(l.casierId, -1) }, icon('minus')),
-            h('button', { class: 'qty-btn', type: 'button', 'aria-label': `Ajouter 1 au casier ${c?.number}`, onclick: () => quick(l.casierId, 1) }, icon('plus'))
+            h('button', { class: 'qty-btn is-out', type: 'button', 'aria-label': `Sortir 1 du casier ${casierCode(c)}`, disabled: l.qty <= 0, onclick: () => quick(l.casierId, -1) }, icon('minus')),
+            h('button', { class: 'qty-btn', type: 'button', 'aria-label': `Ajouter 1 au casier ${casierCode(c)}`, onclick: () => quick(l.casierId, 1) }, icon('plus'))
           )
         );
       }))
@@ -168,7 +170,7 @@ export async function partView({ id }) {
       ),
       part.description ? h('p', null, part.description) : null
     ),
-    section('Emplacement', [locations, stockActions]),
+    section('Emplacement', [locations, stockActions, locs.length ? locator(locs.map((l) => l.casierId)) : null]),
     reorderBox ? section(null, reorderBox) : null,
     section('Références', refsBlock),
     section('Caractéristiques', specs),

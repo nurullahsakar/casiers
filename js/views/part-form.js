@@ -5,6 +5,8 @@ import { thumb, processImage, forgetPhoto } from '../photo.js';
 import { COLORS, MATERIALS, DEFAULT_CATEGORIES } from '../core/vocab.js';
 import { navigate, goBack } from '../router.js';
 import { takeIdentifyDraft } from './identify.js';
+import { casierCode } from '../core/shelves.js';
+import { casierPicker, pickCasier } from './shelves.js';
 
 export function partFormView({ id }, query) {
   const existing = id ? repo.part(id) : null;
@@ -99,24 +101,20 @@ export function partFormView({ id }, query) {
   const drawLocations = () => {
     locBox.replaceChildren(
       ...part.locations.map((loc, i) => {
-        const sel = h('select', {
-          'aria-label': 'Casier',
-          value: loc.casierId,
-          onchange: () => (loc.casierId = sel.value),
-        }, repo.casiers().map((c) => h('option', { value: c.id }, `N° ${c.number}${c.label ? ' – ' + c.label : ''}`)));
+        const sel = casierPicker(loc.casierId, (id) => (loc.casierId = id), { title: 'Ranger dans le casier…' });
         return h('div', { class: 'loc-line' },
           sel,
           stepper(loc.qty ?? 0, { min: 0, onChange: (v) => (loc.qty = v) }),
           h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Retirer cet emplacement', onclick: () => { part.locations.splice(i, 1); drawLocations(); } }, icon('trash')),
-          h('input', { class: 'loc-spot', type: 'text', value: loc.spot || '', placeholder: 'Précision : boîte bleue, au fond…', 'aria-label': 'Précision sur l’emplacement', oninput: (e) => (loc.spot = e.target.value) })
+          h('input', { class: 'loc-spot', type: 'text', value: loc.spot || '', placeholder: 'Précision (bac, côté…)', 'aria-label': 'Précision sur l’emplacement', oninput: (e) => (loc.spot = e.target.value) })
         );
       }),
       h('button', {
         class: 'btn btn-sm', type: 'button',
-        onclick: () => {
-          const used = new Set(part.locations.map((l) => l.casierId));
-          const next = repo.casiers().find((c) => !used.has(c.id)) || repo.casiers()[0];
-          part.locations.push({ casierId: next.id, qty: 1, spot: '' });
+        onclick: async () => {
+          const id = await pickCasier(null, { title: 'Ranger dans le casier…' });
+          if (!id) return;
+          part.locations.push({ casierId: id, qty: 1, spot: '' });
           drawLocations();
         },
       }, icon('plus'), part.locations.length ? 'Ajouter un autre casier' : 'Indiquer le casier')
@@ -266,7 +264,7 @@ export function partFormView({ id }, query) {
   return h('div', null,
     topbar(existing ? 'Modifier la fiche' : 'Nouvelle pièce', {
       back: existing ? `#/piece/${id}` : '#/pieces',
-      sub: draft ? 'Pré-remplie depuis l’identification' : query.casier ? `Rangée dans le casier ${repo.casier(query.casier)?.number ?? ''}` : null,
+      sub: draft ? 'Pré-remplie depuis l’identification' : query.casier ? `Rangée dans le casier ${casierCode(repo.casier(query.casier))}` : null,
     }),
     form
   );
