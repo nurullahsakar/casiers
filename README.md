@@ -39,6 +39,9 @@ Pas de compte, pas de serveur, pas d'abonnement, pas d'IA payante : tout tourne 
   l'accueil). La fiche d'un casier affiche sa plaque (A | 3 | 05), sa place en toutes lettres (« 3ᵉ niveau en
   partant du haut, 5ᵉ casier en partant de la gauche ») et l'étagère avec ce casier allumé ; « Tout déplacer
   vers un autre casier » ; navigation casier par casier pour l'inventaire initial.
+- **Nommer** sans toucher aux codes : un petit descriptif écrit à côté de l'étagère (« A · Électricité »), de
+  chaque niveau (bande sur la planche) et de chaque casier (sous son code, crayon de la page du casier).
+  Casiers → « Nommer l'étagère et ses niveaux ». Repris sur la page du casier et sur les étiquettes imprimées.
 - **Régler les étagères** (Casiers → crayon) : ajouter l'étagère suivante (B, C…), choisir le nombre de
   niveaux et de casiers par niveau, ou niveau par niveau, avec l'aperçu des casiers créés et retirés. Un
   casier qui contient encore des pièces n'est jamais supprimé. Sens de numérotation des niveaux (haut ou bas).

@@ -7,7 +7,7 @@ import { topbar, section } from '../components.js';
 import { casierCode, nextLetter, levelsTopDown, reshape, pad2, DEFAULT_LEVELS, MAX_LEVELS, MAX_SLOTS } from '../core/shelves.js';
 import { plural } from '../core/text.js';
 import { rerender, navigate, goBack } from '../router.js';
-import { occupancy, shelfStrip, shelfSummary, codeLegend } from './shelves.js';
+import { occupancy, shelfStrip, shelfSummary, codeLegend, shelfTitle, nameShelf } from './shelves.js';
 
 const NUMBERINGS = [
   { id: 'top', label: 'Niveau 1 en haut' },
@@ -56,7 +56,7 @@ export function shelvesView() {
       h('a', { class: 'link-row', href: `#/etagere/${s.letter}` },
         h('span', { class: 'ctag ctag-sm', 'aria-hidden': 'true' }, h('span', { class: 'ctag-num' }, s.letter)),
         h('span', { class: 'link-row-main' },
-          h('span', { class: 'link-row-title' }, `Étagère ${s.letter}`),
+          h('span', { class: 'link-row-title' }, shelfTitle(s.letter)),
           h('span', { class: 'row-sub' }, shelfSummary(s.letter, occ))
         ),
         icon('chevron', 'link-row-chevron')
@@ -197,6 +197,7 @@ export function shelfEditView({ letter }, query = {}) {
         h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Casiers par niveau'), slotStep)
       ),
       slotHint,
+      isNew ? null : h('button', { class: 'btn btn-sm', type: 'button', onclick: async () => { if (await nameShelf(letter)) toast('Descriptifs enregistrés'); } }, icon('tag'), 'Nommer l’étagère et ses niveaux'),
       preview,
       codeLegend(letter),
       summary,

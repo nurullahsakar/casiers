@@ -6,7 +6,7 @@ import { qtyIn } from '../core/stock.js';
 import { plural, splitRefs } from '../core/text.js';
 import { casierCode, casierLabel, whereLines } from '../core/shelves.js';
 import { rerender, navigate, goBack, setQuery } from '../router.js';
-import { occupancy, shelfFront, shelfStrip, shelfSummary, codeLegend, codePlate, pickCasier } from './shelves.js';
+import { occupancy, shelfFront, shelfStrip, shelfSummary, codeLegend, codePlate, pickCasier, shelfTitle, nameShelf } from './shelves.js';
 
 /** Toutes les étagères en miniature, puis celle choisie vue de face avec ses casiers. */
 export function casiersView(_params, query) {
@@ -25,11 +25,13 @@ export function casiersView(_params, query) {
     }),
     shelfStrip({ selected: letter, occ, onSelect: choose, addHref: '#/etageres' }),
     letter
-      ? section(`Étagère ${letter}`, [
+      ? section(shelfTitle(letter), [
           h('p', { class: 'hint', style: { marginTop: '-6px', marginBottom: '10px' } }, shelfSummary(letter, occ)),
           shelfFront(letter, { occ }),
           codeLegend(letter),
-          h('a', { class: 'btn btn-sm', href: `#/etiquettes?etagere=${letter}`, style: { marginTop: '12px' } }, icon('print'), 'Imprimer les étiquettes'),
+          h('div', { class: 'row-actions', style: { marginTop: '12px' } },
+            h('button', { class: 'btn btn-sm', type: 'button', onclick: async () => { if (await nameShelf(letter)) { toast('Descriptifs enregistrés'); rerender(); } } }, icon('tag'), 'Nommer l’étagère et ses niveaux'),
+            h('a', { class: 'btn btn-sm', href: `#/etiquettes?etagere=${letter}` }, icon('print'), 'Imprimer les étiquettes')),
         ], { action: h('a', { href: `#/etagere/${letter}` }, 'Régler') })
       : null
   );
@@ -59,7 +61,7 @@ export async function casierView({ id }) {
           close(true);
         },
       },
-      field('Contenu (facultatif)', label, 'Affiché à côté du code, pour s’y retrouver d’un coup d’œil.'),
+      field('Descriptif (facultatif)', label, 'Écrit à côté du code, pour s’y retrouver d’un coup d’œil. Le code ne change pas.'),
       field('Notes', notes),
       h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, 'Enregistrer'))
     );
@@ -84,12 +86,13 @@ export async function casierView({ id }) {
     topbar(`Casier ${code}`, {
       back: `#/casiers?etagere=${casier.shelf}`,
       sub: [casier.label, casier.notes].filter(Boolean).join(' – ') || null,
-      actions: [h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Noter le contenu du casier', onclick: edit }, icon('edit'))],
+      actions: [h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Nommer le casier', onclick: edit }, icon('edit'))],
     }),
     h('div', { class: 'casier-where' },
       codePlate(casier),
       h('p', { class: 'casier-where-text' }, `${where.level}, ${where.slot}.`,
-        casier.oldNumber != null ? h('span', { class: 'hint' }, ` Ancien n° ${casier.oldNumber}.`) : null)
+        casier.oldNumber != null ? h('span', { class: 'hint' }, ` Ancien n° ${casier.oldNumber}.`) : null),
+      placeNames(casier)
     ),
     shelfFront(casier.shelf, { size: 'compact', highlight: new Set([id]) }),
     h('div', { class: 'row-actions', style: { marginTop: '16px' } },
@@ -112,6 +115,16 @@ export async function casierView({ id }) {
       next ? h('a', { class: 'btn', href: `#/casier/${next.id}` }, casierCode(next), icon('chevron')) : h('span')
     )
   );
+}
+
+/** « Étagère A · Électricité — Niveau 3 · Roulements » : les descriptifs autour du casier. */
+function placeNames(casier) {
+  const shelf = repo.shelf(casier.shelf);
+  const bits = [
+    shelf?.label && `Étagère ${casier.shelf} · ${shelf.label}`,
+    shelf?.levelLabels?.[casier.level - 1] && `Niveau ${casier.level} · ${shelf.levelLabels[casier.level - 1]}`,
+  ].filter(Boolean);
+  return bits.length ? h('p', { class: 'place-names' }, icon('tag'), bits.join(' — ')) : null;
 }
 
 /** Mode comptage : on recompte chaque pièce du casier, les écarts sont tracés. */

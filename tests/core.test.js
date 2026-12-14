@@ -169,7 +169,13 @@ test('codes : lettre + niveau + casier sur deux chiffres', () => {
 
 test('étagères : réglage, lettres, sens des niveaux', () => {
   const shelves = normalizeShelves({ numbering: 'zz', list: [{ letter: 'c', levels: [3, 99, 0] }, { letter: 'A', levels: [] }, { letter: 'A', levels: [2] }, { letter: '', levels: [1] }] });
-  assert.deepEqual(shelves, { numbering: 'top', list: [{ letter: 'A', levels: [1] }, { letter: 'C', levels: [3, 20, 1] }] });
+  assert.deepEqual(shelves, {
+    numbering: 'top',
+    list: [
+      { letter: 'A', levels: [1], label: '', levelLabels: [''] },
+      { letter: 'C', levels: [3, 20, 1], label: '', levelLabels: ['', '', ''] },
+    ],
+  });
   assert.equal(nextLetter(shelves.list), 'B');
   assert.equal(nextLetter([]), 'A');
   assert.deepEqual(levelsTopDown({ levels: [4, 4, 4] }, 'top'), [1, 2, 3]);
@@ -198,11 +204,25 @@ test('étagères : changer la forme sans perdre de pièces', () => {
   assert.equal(reshape('C', [3, 2], have).create.length, 5);
 });
 
+test('étagères : descriptifs à côté des codes, conservés et suivis par l’inversion des niveaux', () => {
+  const raw = { list: [{ letter: 'a', levels: [5, 5, 3], label: '  Électricité   générale ', levelLabels: ['Fusibles', '', 'Relais'] }, { letter: 'B', levels: [4] }] };
+  const shelves = normalizeShelves(raw);
+  assert.deepEqual(shelves.list[0], { letter: 'A', levels: [5, 5, 3], label: 'Électricité générale', levelLabels: ['Fusibles', '', 'Relais'] });
+  assert.deepEqual(shelves.list[1], { letter: 'B', levels: [4], label: '', levelLabels: [''] });
+  // Moins de niveaux : les descriptifs en trop tombent ; texte trop long : coupé à 40 caractères.
+  const short = normalizeShelves({ list: [{ letter: 'A', levels: [2], levelLabels: ['x'.repeat(60), 'perdu'] }] });
+  assert.deepEqual(short.list[0].levelLabels, ['x'.repeat(40)]);
+  // Niveau 1 de l'autre côté : chaque descriptif reste sur son niveau réel.
+  const flipped = flipLevels(shelves, []).shelves;
+  assert.deepEqual(flipped.list[0].levelLabels, ['Relais', '', 'Fusibles']);
+  assert.equal(flipped.list[0].label, 'Électricité générale');
+});
+
 test('étagères : niveau 1 en bas, chaque casier garde sa place réelle', () => {
   const shelves = { numbering: 'top', list: [{ letter: 'A', levels: [2, 3, 4] }] };
   const casiers = [{ id: 'top', shelf: 'A', level: 1, slot: 2 }, { id: 'bas', shelf: 'A', level: 3, slot: 4 }];
   const flipped = flipLevels(shelves, casiers);
-  assert.deepEqual(flipped.shelves, { numbering: 'bottom', list: [{ letter: 'A', levels: [4, 3, 2] }] });
+  assert.deepEqual(flipped.shelves, { numbering: 'bottom', list: [{ letter: 'A', levels: [4, 3, 2], levelLabels: [] }] });
   assert.deepEqual(flipped.casiers.map(casierCode), ['A302', 'A104']);
   const back = flipLevels(flipped.shelves, flipped.casiers);
   assert.deepEqual(back.casiers.map(casierCode), ['A102', 'A304']);

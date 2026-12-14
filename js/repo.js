@@ -247,7 +247,7 @@ export const repo = {
     const { create, drop, blocked } = reshape(letter, lv, repo.casiers(), (c) => repo.isCasierEmpty(c.id));
     if (blocked.length) throw blockedError('Des casiers à retirer contiennent encore des pièces.', blocked);
     const exists = shelves.list.some((s) => s.letter === letter);
-    const list = exists ? shelves.list.map((s) => (s.letter === letter ? { letter, levels: lv } : s)) : [...shelves.list, { letter, levels: lv }];
+    const list = exists ? shelves.list.map((s) => (s.letter === letter ? { ...s, levels: lv } : s)) : [...shelves.list, { letter, levels: lv }];
     const next = normalizeShelves({ ...shelves, list });
     const added = create.map(newCasier);
     await idb.batch({ put: { casiers: added, meta: [{ key: 'shelves', value: next }] }, del: { casiers: drop.map((c) => c.id) } });
@@ -256,6 +256,18 @@ export const repo = {
     state.meta.set('shelves', next);
     emit();
     return { created: added.length, removed: drop.length };
+  },
+
+  /** Descriptifs écrits à côté des codes : celui de l'étagère et ceux de ses niveaux (index 0 = niveau 1). */
+  async setShelfLabels(letter, { label, levelLabels }) {
+    const shelves = repo.shelves();
+    const next = normalizeShelves({
+      ...shelves,
+      list: shelves.list.map((s) => (s.letter === letter ? { ...s, label, levelLabels } : s)),
+    });
+    await idb.batch({ put: { meta: [{ key: 'shelves', value: next }] } });
+    state.meta.set('shelves', next);
+    emit();
   },
 
   async deleteShelf(letter) {

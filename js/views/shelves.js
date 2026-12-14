@@ -2,9 +2,9 @@
 // avec leur code. Sert à parcourir les casiers, à retrouver une pièce et à
 // choisir où la ranger.
 
-import { h, icon, sheet } from '../ui.js';
+import { h, icon, sheet, field } from '../ui.js';
 import { repo } from '../repo.js';
-import { casierCode, casierLabel, levelsTopDown, pad2, whereLines } from '../core/shelves.js';
+import { casierCode, casierLabel, levelsTopDown, pad2, whereLines, MAX_LABEL } from '../core/shelves.js';
 import { stockStatus } from '../core/stock.js';
 import { plural } from '../core/text.js';
 
@@ -31,6 +31,48 @@ const shelfSummary = (letter, occ) => {
   const used = casiers.filter((c) => occ.has(c.id)).length;
   return `${plural(shelf.levels.length, 'niveau', 'niveaux')}, ${plural(casiers.length, 'casier', 'casiers')}, ${used} occupé${used > 1 ? 's' : ''}`;
 };
+
+/** « Étagère A » suivi de son descriptif, en plus discret. */
+export function shelfTitle(letter) {
+  const label = repo.shelf(letter)?.label;
+  return [`Étagère ${letter}`, label ? h('span', { class: 'code-desc' }, ` · ${label}`) : null];
+}
+
+/** Texte simple : « Étagère A · Électricité ». */
+export const shelfName = (letter) => `Étagère ${letter}${repo.shelf(letter)?.label ? ' · ' + repo.shelf(letter).label : ''}`;
+
+/**
+ * Petits descriptifs écrits à côté des codes : l'étagère et chacun de ses niveaux.
+ * Les codes ne changent pas. Résout vrai si quelque chose a été enregistré.
+ */
+export function nameShelf(letter) {
+  const shelf = repo.shelf(letter);
+  if (!shelf) return Promise.resolve(false);
+  const { numbering } = repo.shelves();
+  const input = (value, placeholder, label) =>
+    h('input', { type: 'text', value: value || '', placeholder, maxlength: MAX_LABEL, autocomplete: 'off', 'aria-label': label });
+  const shelfInput = input(shelf.label, 'Ex. : Électricité, Atelier bois…', `Descriptif de l’étagère ${letter}`);
+  const levelInputs = new Map(levelsTopDown(shelf, numbering).map((n) => [n, input(shelf.levelLabels?.[n - 1], 'Ex. : Roulements', `Descriptif du niveau ${n}`)]));
+  return sheet(`Nommer l’étagère ${letter}`, (close) =>
+    h('form', {
+      class: 'stack',
+      onsubmit: async (e) => {
+        e.preventDefault();
+        await repo.setShelfLabels(letter, {
+          label: shelfInput.value,
+          levelLabels: shelf.levels.map((_, i) => levelInputs.get(i + 1).value),
+        });
+        close(true);
+      },
+    },
+      h('p', { class: 'hint' }, 'Un petit descriptif écrit à côté du code, pour s’y retrouver. Les codes ne changent pas. Laissez vide ce qui n’en a pas besoin.'),
+      field(`Étagère ${letter}`, shelfInput),
+      h('div', { class: 'name-levels' },
+        [...levelInputs].map(([n, el]) => h('label', { class: 'name-level' }, h('span', { class: 'name-level-n' }, String(n)), el))),
+      h('p', { class: 'hint' }, `Niveaux dans l’ordre où on les voit, niveau 1 ${numbering === 'bottom' ? 'en bas' : 'en haut'}. Le descriptif de chaque casier se note sur sa page (crayon).`),
+      h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, 'Enregistrer'))
+  );
+}
 
 /** Lecture du code, sous l'étagère : « A305 = étagère A, niveau 3, casier 05 ». */
 export function codeLegend(letter) {
@@ -66,12 +108,14 @@ export function shelfFront(letter, { occ = occupancy(), size = 'full', highlight
         return c ? bin(c, { o: occ.get(c.id), fit, size, hit: highlight?.has(c.id), selected: selected === c.id, onPick, mark: marks?.get(c.id) })
           : h('span', { class: 'bin is-missing', 'aria-hidden': 'true' });
       });
+      const levelLabel = size === 'full' ? shelf.levelLabels?.[level - 1] : '';
       return [
         h('span', { class: 'shelf-lvl', 'aria-hidden': 'true' }, String(level)),
         h('div', {
           class: ['shelf-row', fit, i === 0 && 'is-first', i === levels.length - 1 && 'is-last'],
           style: { gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` },
-        }, bins),
+          'aria-label': levelLabel ? `Niveau ${level} : ${levelLabel}` : null,
+        }, levelLabel ? h('span', { class: 'lvl-desc', style: { gridColumn: '1 / -1' } }, levelLabel) : null, bins),
       ];
     })
   );
@@ -83,6 +127,7 @@ function bin(c, { o, fit, size, hit, selected, onPick, mark }) {
   const showCode = full ? fit !== 'is-tight' : hit;
   const content = [
     h('span', { class: 'bin-code' }, showCode ? code : full ? pad2(c.slot) : ''),
+    full && fit !== 'is-tight' && c.label ? h('span', { class: 'bin-desc' }, c.label) : null,
     full && fit !== 'is-tight' ? h('span', { class: 'bin-meta' }, o ? plural(o.refs, 'réf.', 'réf.') : 'vide') : null,
     o?.alerts && full ? h('span', { class: ['bin-flag', o.ruptures && 'is-red'], 'aria-hidden': 'true' }) : null,
     mark != null ? h('span', { class: 'bin-mark' }, mark) : null,
@@ -113,8 +158,8 @@ export function shelfStrip({ selected, occ = occupancy(), onSelect, href, hits, 
         )
       );
       const on = s.letter === selected;
-      const props = { class: ['shelf-mini', on && 'is-on'], 'aria-label': `Étagère ${s.letter} : ${shelfSummary(s.letter, occ)}` };
-      const inner = [body, h('span', { class: 'mini-letter' }, s.letter)];
+      const props = { class: ['shelf-mini', on && 'is-on'], 'aria-label': `${shelfName(s.letter)} : ${shelfSummary(s.letter, occ)}`, title: s.label || null };
+      const inner = [body, h('span', { class: 'mini-letter' }, s.letter), s.label ? h('span', { class: 'mini-desc' }, s.label) : null];
       return onSelect
         ? h('button', { ...props, type: 'button', 'aria-pressed': String(on), onclick: () => onSelect(s.letter) }, inner)
         : h('a', { ...props, href: href(s.letter), 'aria-current': on ? 'true' : null }, inner);
@@ -142,7 +187,7 @@ export function locator(casierIds, { occ = occupancy() } = {}) {
     const mine = casiers.filter((c) => c.shelf === letter);
     return h('div', { class: 'locator-item' },
       h('div', { class: 'locator-text' },
-        h('strong', null, `Étagère ${letter}`),
+        h('strong', null, shelfTitle(letter)),
         mine.map((c) => {
           const w = whereLines(c, numbering);
           return h('p', null, h('a', { class: 'locator-code', href: `#/casier/${c.id}` }, casierCode(c)), ` ${w.level}, ${w.slot}.`);
@@ -204,6 +249,6 @@ export function casierOptions(casiers = repo.casiers(), extra = () => '') {
     groups.get(c.shelf).push(c);
   }
   return [...groups.entries()].map(([letter, list]) =>
-    h('optgroup', { label: `Étagère ${letter}` }, list.map((c) => h('option', { value: c.id }, casierLabel(c) + extra(c))))
+    h('optgroup', { label: shelfName(letter) }, list.map((c) => h('option', { value: c.id }, casierLabel(c) + extra(c))))
   );
 }

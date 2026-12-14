@@ -1,7 +1,7 @@
 // Service worker : l'appli fonctionne sans réseau (atelier, sous-sol…).
 // À chaque mise en ligne d'une nouvelle version, incrémenter VERSION.
 
-const VERSION = 'casiers-v4';
+const VERSION = 'casiers-v5';
 const FONTS = 'casiers-fonts';
 
 const SHELL = [

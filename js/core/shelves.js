@@ -52,7 +52,14 @@ export function normalizeLevels(levels) {
   return list.length ? list : [1];
 }
 
-/** Réglage enregistré → { numbering: 'top' | 'bottom', list: [{ letter, levels }] } trié par lettre. */
+/** Petit descriptif écrit à côté d'un code (étagère, niveau, casier) : une ligne, 40 caractères. */
+export const MAX_LABEL = 40;
+export const cleanLabel = (value) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL);
+
+/**
+ * Réglage enregistré → { numbering: 'top' | 'bottom', list: [{ letter, levels, label, levelLabels }] } trié par lettre.
+ * label : descriptif de l'étagère ; levelLabels[i] : descriptif du niveau i + 1.
+ */
 export function normalizeShelves(raw) {
   const seen = new Set();
   const list = [];
@@ -60,7 +67,9 @@ export function normalizeShelves(raw) {
     const letter = String(s?.letter || '').toUpperCase();
     if (letter.length !== 1 || !LETTERS.includes(letter) || seen.has(letter)) continue;
     seen.add(letter);
-    list.push({ letter, levels: normalizeLevels(s.levels) });
+    const levels = normalizeLevels(s.levels);
+    const names = Array.isArray(s.levelLabels) ? s.levelLabels : [];
+    list.push({ letter, levels, label: cleanLabel(s.label), levelLabels: levels.map((_, i) => cleanLabel(names[i])) });
   }
   list.sort((a, b) => a.letter.localeCompare(b.letter));
   return { numbering: raw?.numbering === 'bottom' ? 'bottom' : 'top', list };
@@ -118,7 +127,7 @@ export function flipLevels(shelves, casiers) {
   return {
     shelves: {
       numbering: shelves.numbering === 'bottom' ? 'top' : 'bottom',
-      list: shelves.list.map((s) => ({ ...s, levels: [...s.levels].reverse() })),
+      list: shelves.list.map((s) => ({ ...s, levels: [...s.levels].reverse(), levelLabels: [...(s.levelLabels || [])].reverse() })),
     },
     casiers: casiers.map((c) => {
       const n = count.get(c.shelf);

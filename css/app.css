@@ -793,6 +793,97 @@ button.bin:active {
   line-height: 1.2;
 }
 
+/* Descriptifs écrits à côté des codes (étagère, niveau, casier) */
+.code-desc {
+  font-family: var(--font-ui);
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* Bande du niveau, posée sur la planche au-dessus de ses casiers */
+.lvl-desc {
+  justify-self: start;
+  max-width: 100%;
+  margin: -1px 0 1px;
+  padding: 1px 7px;
+  border-radius: 3px;
+  background: var(--label);
+  color: #1c2328;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bin-desc {
+  max-width: 100%;
+  padding: 0 2px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shelf-row.is-roomy .bin-desc {
+  font-size: 0.74rem;
+}
+
+.mini-desc {
+  max-width: 100%;
+  margin-top: -3px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.place-names {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.place-names .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.name-levels {
+  display: grid;
+  gap: 8px;
+}
+
+.name-level {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.name-level-n {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: 6px;
+  background: var(--shelf-body);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
 /* Bandeau des étagères en miniature, côte à côte comme dans l'atelier */
 .shelf-strip {
   display: flex;
@@ -2286,6 +2377,17 @@ dialog.viewer:not([open]) {
   font-size: 44mm;
 }
 
+.lbl-shelf-desc {
+  max-width: 58mm;
+  margin-top: 1mm;
+  font-size: 4.5mm;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .lbl-level {
   width: 96mm;
   height: 14mm;
@@ -2311,7 +2413,14 @@ dialog.viewer:not([open]) {
 
 .lbl-level-text {
   display: grid;
+  min-width: 0;
   font-size: 3.2mm;
+}
+
+.lbl-level-text strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .lbl-level-text strong {

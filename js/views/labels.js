@@ -51,8 +51,8 @@ export function labelsView(_params, query) {
   if (kinds.has('niveaux')) {
     const shelves = letters.map((l) => repo.shelf(l)).filter(Boolean);
     if (shelves.length) {
-      groups.push({ title: 'Étagères', items: shelves.map((s) => shelfLabel(s.letter)) });
-      groups.push({ title: 'Niveaux', items: shelves.flatMap((s) => s.levels.map((count, i) => levelLabel(s.letter, i + 1, count))) });
+      groups.push({ title: 'Étagères', items: shelves.map((s) => shelfLabel(s.letter, s.label)) });
+      groups.push({ title: 'Niveaux', items: shelves.flatMap((s) => s.levels.map((count, i) => levelLabel(s.letter, i + 1, count, s.levelLabels?.[i]))) });
     }
   }
   if (kinds.has('casiers') && casiers.length) {
@@ -141,18 +141,20 @@ function casierLabel(c) {
     c.label ? h('span', { class: 'lbl-sub' }, c.label) : null);
 }
 
-function shelfLabel(letter) {
+function shelfLabel(letter, desc) {
   return h('div', { class: 'lbl lbl-shelf' },
     h('span', { class: 'lbl-kicker' }, 'Étagère'),
-    h('span', { class: 'lbl-letter' }, letter));
+    h('span', { class: 'lbl-letter' }, letter),
+    desc ? h('span', { class: 'lbl-shelf-desc' }, desc) : null);
 }
 
-function levelLabel(letter, n, count) {
+function levelLabel(letter, n, count, desc) {
+  const range = count > 1 ? `${letter}${n}01 à ${letter}${n}${pad2(count)}` : `${letter}${n}01`;
   return h('div', { class: 'lbl lbl-level' },
     h('span', { class: 'lbl-n' }, String(n)),
     h('span', { class: 'lbl-level-text' },
-      h('strong', null, `Niveau ${n}`),
-      h('span', null, count > 1 ? `${letter}${n}01 à ${letter}${n}${pad2(count)}` : `${letter}${n}01`)));
+      h('strong', null, desc ? `Niveau ${n} · ${desc}` : `Niveau ${n}`),
+      h('span', null, range)));
 }
 
 function spotLabel({ part, casier, spot }) {
