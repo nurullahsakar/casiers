@@ -1,25 +1,23 @@
 // Passage fiches ⇄ lignes de tableur. Pur : la résolution des noms
-// (machines, fournisseurs, casiers) en identifiants se fait côté dépôt.
+// (machines, fournisseurs, secteurs, casiers) en identifiants se fait côté dépôt.
 
 import { normalize } from './text.js';
-import { COLORS, MATERIALS } from './vocab.js';
 import { totalQty } from './stock.js';
 import { casierCode } from './shelves.js';
 
 export const CSV_COLUMNS = [
-  'Nom', 'Type', 'Références', 'Emplacements', 'Quantité totale', "Seuil d'alerte",
-  'Machines', 'Couleur', 'Matière', 'Dimensions', 'Fournisseur', 'Réf. fournisseur',
-  'Prix', 'Lien commande', 'Notes',
+  'Nom', 'Secteur', 'Références', 'Emplacements', 'Quantité totale', "Seuil d'alerte",
+  'Machines', 'Dimensions', 'Fournisseur', 'Réf. fournisseur', 'Prix', 'Lien commande', 'Notes',
 ];
 
-/** ctx = { casiersById, machinesById, suppliersById } (Map) */
+/** ctx = { casiersById, machinesById, suppliersById, sectorsById } (Map) */
 export function partsToRows(parts, ctx) {
   const rows = [CSV_COLUMNS];
   for (const p of parts) {
     const src = (p.sources || [])[0] || {};
     rows.push([
       p.name,
-      p.category || '',
+      ctx.sectorsById?.get(p.sectorId)?.name || '',
       p.refs || '',
       (p.locations || [])
         .map((l) => `${casierCode(ctx.casiersById.get(l.casierId))}:${l.qty}`)
@@ -27,8 +25,6 @@ export function partsToRows(parts, ctx) {
       totalQty(p),
       p.minQty ?? 0,
       (p.machineIds || []).map((id) => ctx.machinesById.get(id)?.name).filter(Boolean).join(', '),
-      COLORS.find((c) => c.id === p.attrs?.color)?.label || '',
-      MATERIALS.find((m) => m.id === p.attrs?.material)?.label || '',
       p.attrs?.dims || '',
       ctx.suppliersById.get(src.supplierId)?.name || '',
       src.supplierRef || '',
@@ -42,15 +38,13 @@ export function partsToRows(parts, ctx) {
 
 const ALIASES = {
   name: ['nom', 'designation', 'piece', 'libelle'],
-  category: ['type', 'categorie', 'famille'],
+  sector: ['secteur', 'secteurs'],
   refs: ['references', 'reference', 'ref', 'refs'],
   locations: ['emplacements', 'emplacement'],
   casier: ['casier', 'n casier', 'numero casier', 'code casier'],
   qty: ['quantite', 'qte', 'stock', 'quantite totale'],
   minQty: ["seuil d'alerte", 'seuil', 'stock mini', 'minimum'],
   machines: ['machines', 'machine', 'compatibilite', 'machines compatibles'],
-  color: ['couleur'],
-  material: ['matiere'],
   dims: ['dimensions', 'dimension', 'taille', 'cotes'],
   supplier: ['fournisseur'],
   supplierRef: ['ref. fournisseur', 'ref fournisseur', 'reference fournisseur'],
@@ -69,13 +63,6 @@ function headerMap(header) {
   });
   // "Quantité totale" ne sert que s'il n'y a pas d'emplacements détaillés.
   return map;
-}
-
-function matchVocab(list, value) {
-  const n = normalize(value);
-  if (!n) return '';
-  const hit = list.find((x) => x.id === n || normalize(x.label) === n || normalize(x.label).startsWith(n));
-  return hit ? hit.id : '';
 }
 
 function num(value) {
@@ -115,13 +102,11 @@ export function rowsToRecords(rows) {
     }
     records.push({
       name,
-      category: get(row, 'category'),
+      sector: get(row, 'sector'),
       refs: get(row, 'refs'),
       locations,
       minQty: Math.max(0, Math.round(num(get(row, 'minQty')))),
       machines: get(row, 'machines').split(/[,;]+/).map((s) => s.trim()).filter(Boolean),
-      color: matchVocab(COLORS, get(row, 'color')),
-      material: matchVocab(MATERIALS, get(row, 'material')),
       dims: get(row, 'dims'),
       supplier: get(row, 'supplier'),
       supplierRef: get(row, 'supplierRef'),

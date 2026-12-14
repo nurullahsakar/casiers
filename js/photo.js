@@ -1,8 +1,7 @@
 // Photos : réduction dans le téléphone avant stockage (≈150 Ko par photo),
-// vignette pour les listes, couleur dominante pour aider l'identification.
+// vignette pour les listes.
 
 import { repo } from './repo.js';
-import { dominantColor } from './core/color.js';
 import { h, icon } from './ui.js';
 
 const FULL = 1280;
@@ -40,16 +39,13 @@ function draw(source, max) {
 
 const toBlob = (canvas, q) => new Promise((res) => canvas.toBlob(res, 'image/jpeg', q));
 
-/** @returns {{full: Blob, thumb: Blob, color: {id, share}|null}} */
+/** @returns {{full: Blob, thumb: Blob}} */
 export async function processImage(file) {
   const source = await decode(file);
   const full = await toBlob(draw(source, FULL), 0.82);
-  const thumbCanvas = draw(source, THUMB);
-  const thumb = await toBlob(thumbCanvas, 0.75);
-  const small = draw(thumbCanvas, 64);
-  const { data, width, height } = small.getContext('2d').getImageData(0, 0, small.width, small.height);
+  const thumb = await toBlob(draw(source, THUMB), 0.75);
   source.close?.();
-  return { full, thumb, color: dominantColor(data, width, height) };
+  return { full, thumb };
 }
 
 /* ---------- Affichage avec cache d'URL ---------- */

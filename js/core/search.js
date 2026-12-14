@@ -5,7 +5,9 @@
 import { normalize, compactRef, tokens, splitRefs, numbersIn, editDistance } from './text.js';
 import { totalQty } from './stock.js';
 
-/** ctx = { machinesById: Map, suppliersById: Map } */
+const sectorName = (part, ctx) => ctx.sectorsById?.get(part.sectorId)?.name || '';
+
+/** ctx = { machinesById: Map, suppliersById: Map, sectorsById: Map } */
 export function indexPart(part, ctx = {}) {
   const machines = (part.machineIds || [])
     .map((id) => ctx.machinesById?.get(id))
@@ -15,7 +17,7 @@ export function indexPart(part, ctx = {}) {
   const text = normalize(
     [
       part.name,
-      part.category,
+      sectorName(part, ctx),
       part.refs,
       part.description,
       part.notes,
@@ -36,7 +38,8 @@ export function indexPart(part, ctx = {}) {
 
 function indexFor(part, ctx, cache) {
   if (!cache) return indexPart(part, ctx);
-  const key = part.id + ':' + (part.updatedAt || '');
+  // Le nom du secteur entre dans la clé : renommer un secteur ne touche pas aux fiches.
+  const key = part.id + ':' + (part.updatedAt || '') + ':' + sectorName(part, ctx);
   let idx = cache.get(key);
   if (!idx) {
     idx = indexPart(part, ctx);
@@ -116,7 +119,7 @@ function scoreDims(query, idx) {
 }
 
 /**
- * criteria = { ref, machineId, category, dims, material, text }
+ * criteria = { ref, machineId, sectorId, dims, text }
  * @returns [{ part, score, reasons: [{label, ok}] }] triés, les plus probables d'abord
  */
 export function identify(parts, criteria = {}, ctx = {}, cache) {
@@ -141,16 +144,10 @@ export function identify(parts, criteria = {}, ctx = {}, cache) {
       else if (ids.length) add({ pts: -25, label: 'Autre machine', ok: false });
     }
 
-    if (criteria.category) {
-      if (!part.category) {
-        /* type inconnu : neutre */
-      } else if (normalize(part.category) === normalize(criteria.category)) add({ pts: 30, label: 'Type ✓', ok: true });
-      else add({ pts: -20, label: 'Autre type', ok: false });
-    }
-
-    if (criteria.material && part.attrs?.material) {
-      if (part.attrs.material === criteria.material) add({ pts: 12, label: 'Matière ✓', ok: true });
-      else add({ pts: -8, label: 'Autre matière', ok: false });
+    if (criteria.sectorId && part.sectorId) {
+      // Fiche sans secteur : neutre.
+      if (part.sectorId === criteria.sectorId) add({ pts: 30, label: 'Secteur ✓', ok: true });
+      else add({ pts: -20, label: 'Autre secteur', ok: false });
     }
 
     if (criteria.dims) add(scoreDims(criteria.dims, idx));

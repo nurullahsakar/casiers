@@ -9,6 +9,7 @@ import { casierCode, compareCasiers, parseCode } from '../core/shelves.js';
 import { casierOptions } from './shelves.js';
 
 const indexCache = new Map();
+const SANS_SECTEUR = 'aucun';
 
 const STATUS_FILTERS = [
   { id: '', label: 'Tous les états' },
@@ -23,7 +24,7 @@ export function partsView(_params, query) {
     q: query.q || '',
     casier: query.casier || '',
     machine: query.machine || '',
-    type: query.type || '',
+    secteur: query.secteur === SANS_SECTEUR || repo.sector(query.secteur) ? query.secteur : '',
     etat: query.etat || '',
     tri: query.tri || 'nom',
   };
@@ -37,7 +38,8 @@ export function partsView(_params, query) {
     let parts = repo.parts();
     if (filters.casier) parts = parts.filter((p) => (p.locations || []).some((l) => l.casierId === filters.casier));
     if (filters.machine) parts = parts.filter((p) => (p.machineIds || []).includes(filters.machine));
-    if (filters.type) parts = parts.filter((p) => p.category === filters.type);
+    if (filters.secteur === SANS_SECTEUR) parts = parts.filter((p) => !repo.sector(p.sectorId));
+    else if (filters.secteur) parts = parts.filter((p) => p.sectorId === filters.secteur);
     if (filters.etat === 'commande') parts = parts.filter((p) => reorderState(p) === 'ordered');
     else if (filters.etat) parts = parts.filter((p) => stockStatus(p) === filters.etat);
     // Un code de casier tapé dans la recherche (A305) liste ce qui y est rangé.
@@ -108,7 +110,9 @@ export function partsView(_params, query) {
     select('casier', [{ id: '', label: 'Tous les casiers' }], 'Casier', casierOptions()),
     select('etat', STATUS_FILTERS, 'État du stock'),
     repo.machines().length ? select('machine', [{ id: '', label: 'Toutes les machines' }, ...repo.machines().map((m) => ({ id: m.id, label: m.name }))], 'Machine') : null,
-    repo.categories().length ? select('type', [{ id: '', label: 'Tous les types' }, ...repo.categories().map((c) => ({ id: c, label: c }))], 'Type de pièce') : null,
+    repo.sectors().length
+      ? select('secteur', [{ id: '', label: 'Tous les secteurs' }, ...repo.sectors().map((s) => ({ id: s.id, label: s.name })), { id: SANS_SECTEUR, label: 'Sans secteur' }], 'Secteur')
+      : null,
     select('tri', [{ id: 'nom', label: 'Tri : nom' }, { id: 'casier', label: 'Tri : casier' }], 'Tri')
   );
 

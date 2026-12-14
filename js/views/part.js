@@ -4,7 +4,6 @@ import { topbar, section, casierTag, stockPill, orderPill, machineChips } from '
 import { thumb, openViewer, processImage, forgetPhoto } from '../photo.js';
 import { splitRefs } from '../core/text.js';
 import { totalQty, reorderState, stockStatus, suggestedOrderQty } from '../core/stock.js';
-import { colorById, materialById } from '../core/vocab.js';
 import { rerender, navigate } from '../router.js';
 import { takeOutSheet, putInSheet, transferSheet, orderSheet, receiveSheet, undoToast } from './stock-sheets.js';
 import { casierCode } from '../core/shelves.js';
@@ -108,12 +107,9 @@ export async function partView({ id }) {
     : h('p', { class: 'hint' }, 'Aucune référence notée. Ajoutez tout ce qui est gravé ou imprimé sur la pièce.');
 
   /* ----- Caractéristiques ----- */
-  const color = colorById(part.attrs?.color);
-  const material = materialById(part.attrs?.material);
+  const sector = repo.sector(part.sectorId);
   const specRows = [
-    ['Type', part.category],
-    ['Couleur', color ? h('span', { class: 'chip-inline' }, h('span', { class: ['swatch', color.hex === 'transparent' && 'swatch-clear'], style: { background: color.hex === 'transparent' ? '' : color.hex } }), ' ', color.label) : null],
-    ['Matière', material?.label],
+    ['Secteur', sector?.name],
     ['Dimensions', part.attrs?.dims],
     ['Stock total', String(totalQty(part))],
     ['Seuil d’alerte', String(part.minQty || 0)],
@@ -166,7 +162,7 @@ export async function partView({ id }) {
       h('div', { class: 'row-tags' },
         stockPill(part),
         orderPill(part),
-        part.category ? h('span', { class: 'pill pill-neutral' }, part.category) : null
+        sector ? h('a', { class: 'pill pill-neutral', href: `#/pieces?secteur=${sector.id}`, 'aria-label': `Secteur ${sector.name} : voir ses pièces` }, sector.name) : null
       ),
       part.description ? h('p', null, part.description) : null
     ),
@@ -180,6 +176,7 @@ export async function partView({ id }) {
     section('Mouvements', moves.length ? h('div', { class: 'list' }, moves.map((m) => movementRow(m, { showPart: false }))) : h('p', { class: 'hint' }, 'Aucun mouvement pour l’instant.')),
     section(null, h('div', { class: 'stack-sm' },
       rs == null ? h('button', { class: 'btn', type: 'button', onclick: async () => { await repo.setReorder(id, { state: 'todo', qty: suggestedOrderQty(part) }); toast('Ajoutée à la liste de commande'); rerender(); } }, icon('orders'), 'Ajouter à la liste de commande') : null,
+      locs.length ? h('a', { class: 'btn', href: `#/etiquettes?piece=${id}` }, icon('print'), locs.length > 1 ? 'Imprimer ses étiquettes' : 'Imprimer son étiquette') : null,
       h('button', { class: 'btn btn-ghost-danger', type: 'button', onclick: remove }, icon('trash'), 'Supprimer la fiche')
     ))
   );

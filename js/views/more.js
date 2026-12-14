@@ -52,6 +52,8 @@ export async function moreView() {
       linkRow('#/machines', 'machine', 'Machines', plural(stats.machines, 'machine', 'machines')),
       linkRow('#/fournisseurs', 'truck', 'Fournisseurs', plural(stats.suppliers, 'fournisseur', 'fournisseurs')),
       linkRow('#/casiers', 'grid', 'Étagères et casiers', `${plural(stats.shelves, 'étagère', 'étagères')}, ${plural(stats.casiers, 'casier', 'casiers')}`),
+      linkRow('#/etiquettes', 'print', 'Étiquettes à imprimer', 'Casiers, étagères, emplacements des pièces'),
+      linkRow('#/secteurs', 'tag', 'Secteurs', stats.sectors ? plural(stats.sectors, 'secteur', 'secteurs') : 'Liste à compléter vous-même'),
       linkRow('#/historique', 'history', 'Historique des mouvements', 'Sorties, ajouts, réceptions, comptages')
     ),
     section('Données', h('div', { class: 'list' },
@@ -68,12 +70,12 @@ export async function moreView() {
     section(null, h('button', {
       class: 'btn btn-ghost-danger btn-block', type: 'button',
       onclick: async () => {
-        const ok = await confirmSheet('Tout effacer ?', 'Toutes les pièces, photos, machines, fournisseurs et mouvements seront supprimés de ce téléphone. Les étagères et leurs casiers restent en place. Faites une sauvegarde avant si besoin.', { ok: 'Tout effacer', danger: true });
+        const ok = await confirmSheet('Tout effacer ?', 'Toutes les pièces, photos, machines, fournisseurs et mouvements seront supprimés de ce téléphone. Les étagères, leurs casiers et la liste des secteurs restent en place. Faites une sauvegarde avant si besoin.', { ok: 'Tout effacer', danger: true });
         if (!ok) return;
-        // La description des étagères (le meuble réel) est gardée ; le reste repart de zéro.
+        // Le meuble réel (étagères) et la liste des secteurs sont gardés ; le reste repart de zéro.
         await repo.replaceAll({
           casiers: repo.casiers().map(({ id, shelf, level, slot }) => ({ id, shelf, level, slot, label: '', notes: '' })),
-          meta: [{ key: 'shelves', value: repo.shelves() }],
+          meta: [{ key: 'shelves', value: repo.shelves() }, { key: 'sectors', value: repo.sectors() }],
         });
         toast('Données effacées');
         navigate('#/', { replace: true });
@@ -146,6 +148,7 @@ export function backupView() {
       h('div', { class: 'stack' },
         h('p', null, `${plural(prep.count, 'ligne', 'lignes')} à importer, dont ${plural(prep.updates, 'fiche existante mise à jour', 'fiches existantes mises à jour')} (même nom).`),
         prep.created.length ? h('p', { class: 'hint' }, `Casiers ajoutés aux étagères : ${prep.created.join(', ')}.`) : null,
+        prep.sectors.length ? h('p', { class: 'hint' }, `Secteurs ajoutés à la liste : ${prep.sectors.join(', ')}.`) : null,
         prep.unknown.length ? h('p', { class: 'hint' }, `Emplacements non reconnus, ignorés : ${prep.unknown.join(', ')}. Un emplacement s’écrit avec le code du casier, par exemple A305.`) : null,
         prep.errors.length ? h('div', { class: 'list notes hint' }, prep.errors.slice(0, 6).join('\n')) : null,
         h('div', { class: 'row-actions' },
@@ -171,7 +174,7 @@ export function backupView() {
       h('p', { class: 'hint' }, 'La restauration sert aussi à passer sur un nouveau téléphone.')
     )),
     section('Tableur', h('div', { class: 'stack' },
-      h('p', { class: 'lead' }, 'Pour démarrer l’inventaire depuis un fichier existant, ou pour imprimer l’état du stock. Colonnes reconnues : Nom, Type, Références, Emplacements (« A305:4, B102:1 » = casier:quantité) ou Casier + Quantité, Seuil d’alerte, Machines, Couleur, Matière, Dimensions, Fournisseur, Réf. fournisseur, Prix, Lien commande, Notes.'),
+      h('p', { class: 'lead' }, 'Pour démarrer l’inventaire depuis un fichier existant, ou pour imprimer l’état du stock. Colonnes reconnues : Nom, Secteur, Références, Emplacements (« A305:4, B102:1 » = casier:quantité) ou Casier + Quantité, Seuil d’alerte, Machines, Dimensions, Fournisseur, Réf. fournisseur, Prix, Lien commande, Notes.'),
       csvBtn,
       importBtn,
       tplBtn
@@ -200,7 +203,7 @@ export function photoGuideView() {
       h('figcaption', { class: 'hint' }, 'Pièce à plat au centre du gabarit, téléphone parallèle à la table, sans flash.')
     ),
     section('Le cadre', h('ol', { class: 'guide-list' },
-      tip('Fond uni et clair.', 'Une feuille blanche, ou mieux le gabarit quadrillé ci-dessous. L’appli repère mieux la couleur de la pièce.'),
+      tip('Fond uni et clair.', 'Une feuille blanche, ou mieux le gabarit quadrillé ci-dessous : la pièce et ses inscriptions ressortent mieux.'),
       tip('Lumière du jour, sans flash.', 'Le flash crée des reflets sur le métal et cache les gravures.'),
       tip('Vue de dessus, pièce entière.', 'Le téléphone à plat, à hauteur constante (environ 30 cm) : les photos se comparent entre elles.'),
       tip('Puis un gros plan des inscriptions.', 'Références, marquages moulés, étiquettes : notez-les aussi en texte dans la fiche.'),

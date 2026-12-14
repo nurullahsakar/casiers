@@ -4,6 +4,7 @@ import { repo } from './repo.js';
 import { toCSV, parseCSV } from './core/csv.js';
 import { partsToRows, rowsToRecords, CSV_COLUMNS } from './core/inventory-csv.js';
 import { parseCode } from './core/shelves.js';
+import { normalize } from './core/text.js';
 
 const blobToDataURL = (blob) =>
   new Promise((resolve, reject) => {
@@ -81,8 +82,8 @@ export function exportCSV() {
 export function csvTemplate() {
   const rows = [
     CSV_COLUMNS,
-    ['Roulement de broche', 'Roulement', '6204-2RS', 'A302:4', '', '2', 'Tour n° 2', 'Métal nu', 'Métal', 'Ø47 x Ø20 x 14', 'Roulements Express', 'RE-6204', '6,90', '', ''],
-    ['Courroie moteur', 'Courroie', 'A42', 'A101:2, A205:1', '', '1', 'Compresseur', 'Noir', 'Caoutchouc', '13 x 1070', '', '', '', '', 'Vérifier la tension'],
+    ['Roulement de broche', 'Usinage', '6204-2RS', 'A302:4', '', '2', 'Tour n° 2', 'Ø47 x Ø20 x 14', 'Roulements Express', 'RE-6204', '6,90', '', ''],
+    ['Courroie moteur', 'Utilités', 'A42', 'A101:2, A205:1', '', '1', 'Compresseur', '13 x 1070', '', '', '', '', 'Vérifier la tension'],
   ];
   return { blob: new Blob([toCSV(rows)], { type: 'text/csv;charset=utf-8' }), filename: 'casiers-modele-import.csv' };
 }
@@ -103,6 +104,13 @@ export async function prepareCSVImport(file) {
     }
   }
   const updates = records.filter((r) => existing.has(r.name.trim().toLowerCase())).length;
+  // Secteurs absents de la liste : ajoutés à l'import (un seul par nom, casse et accents ignorés).
+  const knownSectors = new Set(repo.sectors().map((s) => normalize(s.name)));
+  const newSectors = new Map();
+  for (const r of records) {
+    const n = normalize(r.sector);
+    if (n && !knownSectors.has(n) && !newSectors.has(n)) newSectors.set(n, r.sector.trim());
+  }
 
   async function apply() {
     for (const code of toCreate) {
@@ -128,18 +136,17 @@ export async function prepareCSVImport(file) {
         })
         .filter((l) => l.casierId);
       const base = prev ? { ...prev } : { photoIds: [] };
+      const sectorId = r.sector ? (await repo.addSector(r.sector)).id : base.sectorId || '';
       await repo.savePart({
         ...base,
         name: r.name,
-        category: r.category || base.category || '',
+        sectorId,
         refs: r.refs || base.refs || '',
         notes: r.notes || base.notes || '',
         minQty: r.minQty,
         machineIds: [...new Set([...(base.machineIds || []), ...machineIds])],
         attrs: {
           ...(base.attrs || {}),
-          color: r.color || base.attrs?.color || '',
-          material: r.material || base.attrs?.material || '',
           dims: r.dims || base.attrs?.dims || '',
         },
         locations: locations.length ? locations : base.locations || [],
@@ -150,5 +157,5 @@ export async function prepareCSVImport(file) {
     return { created, updated };
   }
 
-  return { count: records.length, updates, errors, created: [...toCreate], unknown: [...unknown], apply };
+  return { count: records.length, updates, errors, created: [...toCreate], unknown: [...unknown], sectors: [...newSectors.values()], apply };
 }

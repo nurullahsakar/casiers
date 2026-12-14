@@ -18,11 +18,15 @@ export function tokens(value) {
   return normalize(value).split(/[^a-z0-9]+/).filter(Boolean);
 }
 
-/** Le champ références est libre : une par ligne, ou séparées par virgule / point-virgule. */
+/**
+ * Le champ références est libre : une par ligne, ou séparées par virgule / point-virgule.
+ * Une virgule entre deux chiffres est décimale (« Fil 1,2 », « 0,65 ») : elle ne sépare pas.
+ */
 export function splitRefs(text) {
   return String(text ?? '')
+    .replace(/(\d),(?=\d)/g, '$1\uE000')
     .split(/[\n,;]+/)
-    .map((s) => s.trim())
+    .map((s) => s.replace(/\uE000/g, ',').trim())
     .filter(Boolean);
 }
 

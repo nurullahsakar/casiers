@@ -29,6 +29,8 @@ const byName = (a, b) => (a.name || '').localeCompare(b.name || '', 'fr', { nume
 
 const newCasier = (addr) => ({ id: uid(), label: '', notes: '', ...addr });
 
+const cleanName = (name) => String(name ?? '').trim().replace(/\s+/g, ' ');
+
 /** Erreur levée quand une modification viderait des casiers qui contiennent des pièces. */
 function blockedError(message, casiers) {
   const err = new Error(message);
@@ -91,7 +93,12 @@ export const repo = {
   },
 
   ctx() {
-    return { machinesById: state.machines, suppliersById: state.suppliers, casiersById: state.casiers };
+    return {
+      machinesById: state.machines,
+      suppliersById: state.suppliers,
+      casiersById: state.casiers,
+      sectorsById: new Map(repo.sectors().map((s) => [s.id, s])),
+    };
   },
 
   /* ---------- Pièces ---------- */
@@ -102,11 +109,6 @@ export const repo = {
   partsForMachine: (machineId) => repo.parts().filter((p) => (p.machineIds || []).includes(machineId)),
   partsForSupplier: (supplierId) =>
     repo.parts().filter((p) => (p.sources || []).some((s) => s.supplierId === supplierId)),
-  categories() {
-    const set = new Set();
-    for (const p of state.parts.values()) if (p.category) set.add(p.category);
-    return [...set].sort((a, b) => a.localeCompare(b, 'fr'));
-  },
 
   async savePart(input) {
     const part = { ...input };
@@ -372,6 +374,43 @@ export const repo = {
     return found || repo.saveSupplier({ name: name.trim() });
   },
 
+  /* ---------- Secteurs : liste tenue par l'utilisateur, un secteur par pièce ---------- */
+  sectors: () => [...(state.meta.get('sectors') || [])].sort(byName),
+  sector: (id) => (id ? (state.meta.get('sectors') || []).find((s) => s.id === id) : undefined),
+  sectorUsage() {
+    const count = new Map();
+    for (const p of state.parts.values()) if (p.sectorId) count.set(p.sectorId, (count.get(p.sectorId) || 0) + 1);
+    return count;
+  },
+  /** Ajoute un secteur, ou renvoie celui qui porte déjà ce nom (casse et accents ignorés). */
+  async addSector(name) {
+    const clean = cleanName(name);
+    if (!clean) throw new Error('Donnez un nom au secteur');
+    const found = repo.sectors().find((s) => normalize(s.name) === normalize(clean));
+    if (found) return found;
+    const sector = { id: uid(), name: clean };
+    await repo.setMeta('sectors', [...(state.meta.get('sectors') || []), sector]);
+    return sector;
+  },
+  async renameSector(id, name) {
+    const clean = cleanName(name);
+    if (!clean) throw new Error('Donnez un nom au secteur');
+    if (repo.sectors().some((s) => s.id !== id && normalize(s.name) === normalize(clean))) {
+      throw new Error(`Le secteur « ${clean} » existe déjà`);
+    }
+    await repo.setMeta('sectors', (state.meta.get('sectors') || []).map((s) => (s.id === id ? { ...s, name: clean } : s)));
+  },
+  /** Retire le secteur de la liste ; les pièces qui l'avaient n'ont plus de secteur. */
+  async deleteSector(id) {
+    const touched = repo.parts().filter((p) => p.sectorId === id).map((p) => ({ ...p, sectorId: '' }));
+    const list = (state.meta.get('sectors') || []).filter((s) => s.id !== id);
+    await idb.batch({ put: { parts: touched, meta: [{ key: 'sectors', value: list }] } });
+    touched.forEach((p) => state.parts.set(p.id, p));
+    state.meta.set('sectors', list);
+    emit();
+    return touched.length;
+  },
+
   /* ---------- Photos ---------- */
   async addPhoto({ full, thumb }) {
     const id = uid();
@@ -417,6 +456,7 @@ export const repo = {
       suppliers: state.suppliers.size,
       casiers: state.casiers.size,
       shelves: repo.shelves().list.length,
+      sectors: repo.sectors().length,
     };
   },
 };

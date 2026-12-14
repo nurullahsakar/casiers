@@ -11,8 +11,10 @@ Pas de compte, pas de serveur, pas d'abonnement, pas d'IA payante : tout tourne 
 
 | Question ouverte | Décision | Pourquoi |
 |---|---|---|
-| Mode d'identification | **Indexation + filtres guidés** (inscriptions, machine, type, mesures, matière, mots-clés). Pas de photo à prendre ni de reconnaissance d'image, pas de filtre couleur ni de casier supposé. | Une pièce cassée ne ressemble plus à l'original ; la machine d'origine, les mesures et les inscriptions sont des indices plus fiables et gratuits. |
-| Rôle de la photo | Sur les fiches seulement : la photo de la fiche s'affiche avec chaque candidat pour vérifier à l'œil. La couleur dominante y est détectée dans le téléphone et notée sur la fiche, à titre descriptif. | Zéro coût d'analyse ; la personne garde le contrôle. |
+| Mode d'identification | **Indexation + filtres guidés** (inscriptions, machine, secteur, mesures, mots-clés). Pas de photo à prendre ni de reconnaissance d'image, pas de filtre couleur ni de casier supposé. | Une pièce cassée ne ressemble plus à l'original ; la machine d'origine, les mesures et les inscriptions sont des indices plus fiables et gratuits. |
+| Rôle de la photo | Sur les fiches seulement : la photo de la fiche s'affiche avec chaque candidat pour vérifier à l'œil. | Zéro coût d'analyse ; la personne garde le contrôle. |
+| Classement des pièces | **Un secteur par pièce**, pris dans une liste que l'on tient soi-même (Plus → Secteurs, ou « Nouveau secteur » depuis une fiche). Plus de type, de couleur ni de matière : les anciennes valeurs restent dans les données mais ne sont plus affichées. | Le secteur correspond à l'organisation de l'atelier ; une liste fermée évite les doublons d'orthographe. |
+| Étiquettes | **Planche A4 imprimée depuis le téléphone** (ou en PDF) : code du casier en gros, bandes de niveau, lettre d'étagère, étiquette par emplacement de pièce. Pas de QR code. | Aucun matériel spécial ; le code A305 se lit à distance, et sur iPhone l'appli installée ne partage pas ses données avec Safari, où un QR code s'ouvrirait. |
 | Format | **Application web installable (PWA)**, hors-ligne, données dans le navigateur (IndexedDB). | Marche sur iPhone et Android, sans magasin d'applications ; utilisable au sous-sol sans réseau. |
 | Nom des casiers | **Lettre + niveau + casier** : A305 = étagère A, niveau 3, 5ᵉ casier depuis la gauche (au 10ᵉ niveau : A1001). Lettres données dans l'ordre (A, B, C…), rien à nommer soi-même. 10 niveaux maximum par étagère, jusqu'à 20 casiers par niveau, et chaque niveau peut être divisé différemment. Niveau 1 en haut par défaut, réglable « en bas » pour toutes les étagères. | Le code se lit sans plan, comme un numéro de chambre d'hôtel : la lettre donne l'étagère, le chiffre suivant le niveau, les deux derniers le casier. |
 | Anciens casiers numérotés | Convertis automatiquement au premier lancement : l'armoire « 5 colonnes de 10 » devient l'étagère A (10 niveaux de 5 casiers, ligne 1 = niveau 1). Chaque casier garde son contenu, et sa fiche rappelle son ancien numéro. | Rien à ressaisir ; la forme des étagères se règle ensuite. |
@@ -23,11 +25,11 @@ Pas de compte, pas de serveur, pas d'abonnement, pas d'IA payante : tout tourne 
 ## Ce que fait l'appli
 
 - **Identifier une pièce** (onglet central) : inscriptions lisibles (tolère les caractères usés ou mal
-  lus : 0/O, 1/I… et les morceaux de référence), machine d'origine, type, mesures au pied à coulisse
-  (tolérance 5 à 15 %), matière, mots-clés. Les 3 candidats les plus probables s'affichent avec la photo
+  lus : 0/O, 1/I… et les morceaux de référence), machine d'origine, secteur, mesures au pied à coulisse
+  (tolérance 5 à 15 %), mots-clés. Les 3 candidats les plus probables s'affichent avec la photo
   de leur fiche, leur **casier**, leur **stock** et les **raisons** du classement. « C'est elle : sortir 1 »
   décrémente le stock. Pas trouvée : création de la fiche pré-remplie avec les critères.
-- **Fiche pièce** : photos, références (champ libre, une par ligne, copiables), emplacements (plusieurs
+- **Fiche pièce** : photos, secteur, références (champ libre, une par ligne, copiables), emplacements (plusieurs
   casiers possibles, avec précision « boîte bleue, au fond »), stock, seuil d'alerte, machines compatibles,
   caractéristiques, fournisseurs (réf., prix, lien, délai, appel/e-mail en un geste), notes, historique.
 - **Stock** : − / + rapides avec annulation, sortie « pour une machine », ajout, déplacement entre casiers,
@@ -40,6 +42,12 @@ Pas de compte, pas de serveur, pas d'abonnement, pas d'IA payante : tout tourne 
 - **Régler les étagères** (Casiers → crayon) : ajouter l'étagère suivante (B, C…), choisir le nombre de
   niveaux et de casiers par niveau, ou niveau par niveau, avec l'aperçu des casiers créés et retirés. Un
   casier qui contient encore des pièces n'est jamais supprimé. Sens de numérotation des niveaux (haut ou bas).
+- **Secteurs** (Plus → Secteurs) : la liste est la vôtre, à compléter, renommer ou élaguer ; retirer un
+  secteur laisse ses pièces sans secteur. Filtre par secteur dans la liste des pièces.
+- **Étiquettes à imprimer** (Casiers, fiche d'un casier, fiche d'une pièce, ou Plus) : planche A4 à la taille
+  réelle, avec aperçu. Casiers (code en pochoir et contenu, 48 × 22 mm), lettre d'étagère et bande par niveau
+  (« Niveau 3 · A301 à A305 »), et une étiquette par emplacement de pièce (nom, référence, secteur, casier ;
+  64 × 30 mm) pour la boîte ou le sachet. Imprimer à 100 %, découper le long des pointillés.
 - **Se repérer** : sur la fiche d'une pièce, ses casiers s'allument sur le dessin de l'étagère ; pour ranger,
   on choisit le casier en touchant l'étagère dessinée ; taper « A305 » dans la recherche ouvre le casier.
 - **Commandes** : pièces à commander regroupées par fournisseur, message de commande prêt à envoyer
@@ -49,7 +57,7 @@ Pas de compte, pas de serveur, pas d'abonnement, pas d'IA payante : tout tourne 
 - **Historique** de tous les mouvements.
 - **Sauvegarde** complète (un fichier JSON avec les photos), **export/import tableur** CSV (Excel, LibreOffice,
   Google Sheets) avec modèle à télécharger (emplacements écrits « A305:4, B102:1 », les casiers absents sont
-  ajoutés aux étagères), **données d'exemple** pour découvrir.
+  ajoutés aux étagères, les secteurs inconnus rejoignent la liste), **données d'exemple** pour découvrir.
 - Thème clair/sombre, gros boutons utilisables avec des gants, fonctionne sans réseau.
 
 ## Essayer en local
@@ -98,7 +106,7 @@ Dans le navigateur du téléphone (IndexedDB), et nulle part ailleurs. Conséque
 index.html, css/app.css      coquille et identité visuelle
 sw.js, manifest.webmanifest  hors-ligne et installation
 gabarit.html                 gabarit photo A4 à imprimer
-js/core/                     logique pure, testée : recherche/identification, stock, étagères et codes, couleur, CSV
+js/core/                     logique pure, testée : recherche/identification, stock, étagères et codes, CSV
 js/db.js, js/repo.js         stockage IndexedDB et opérations (mouvements, commandes…)
 js/views/                    écrans
 js/photo.js                  réduction des photos (≈ 150 Ko), vignettes, visionneuse
@@ -113,5 +121,4 @@ npm test
 ## Suites possibles
 
 - Synchronisation entre plusieurs téléphones (petit back-end ou stockage partagé).
-- Étiquettes à imprimer par étagère (code A305 en gros + QR) à coller sur les casiers.
 - Historique de consommation par pièce pour ajuster les seuils automatiquement.

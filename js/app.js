@@ -17,6 +17,8 @@ import { suppliersView, supplierView, supplierFormView } from './views/suppliers
 import { ordersView } from './views/orders.js';
 import { historyView } from './views/history.js';
 import { moreView, backupView, photoGuideView, applyTheme, storedTheme } from './views/more.js';
+import { sectorsView } from './views/sectors.js';
+import { labelsView } from './views/labels.js';
 
 applyTheme(storedTheme());
 
@@ -46,13 +48,15 @@ route('/plus', moreView);
 route('/plus/casiers', shelvesView); // ancienne adresse
 route('/sauvegarde', backupView);
 route('/guide-photo', photoGuideView);
+route('/secteurs', sectorsView);
+route('/etiquettes', labelsView);
 
 const TABS = [
   { href: '#/', label: 'Accueil', icon: 'home', match: (p) => p === '/' },
-  { href: '#/pieces', label: 'Pièces', icon: 'parts', match: (p) => p.startsWith('/piece') || p.startsWith('/casier') || p.startsWith('/etagere') },
+  { href: '#/pieces', label: 'Pièces', icon: 'parts', match: (p) => p.startsWith('/piece') || p.startsWith('/casier') || p.startsWith('/etagere') || p.startsWith('/etiquettes') },
   { href: '#/identifier', label: 'Identifier', icon: 'identify', match: (p) => p.startsWith('/identifier'), main: true },
   { href: '#/commandes', label: 'Commandes', icon: 'orders', match: (p) => p.startsWith('/commandes') },
-  { href: '#/plus', label: 'Plus', icon: 'more', match: (p) => /^\/(plus|machine|fournisseur|historique|sauvegarde|guide)/.test(p) },
+  { href: '#/plus', label: 'Plus', icon: 'more', match: (p) => /^\/(plus|machine|fournisseur|historique|sauvegarde|guide|secteurs)/.test(p) },
 ];
 
 function drawTabbar() {

@@ -1,12 +1,12 @@
-import { h, icon, field, stepper, chipGroup, toast, sheet, pickFile, emptyState } from '../ui.js';
+import { h, icon, field, stepper, toast, sheet, pickFile, emptyState } from '../ui.js';
 import { repo } from '../repo.js';
 import { topbar } from '../components.js';
 import { thumb, processImage, forgetPhoto } from '../photo.js';
-import { COLORS, MATERIALS, DEFAULT_CATEGORIES } from '../core/vocab.js';
 import { navigate, goBack } from '../router.js';
 import { takeIdentifyDraft } from './identify.js';
 import { casierCode } from '../core/shelves.js';
 import { casierPicker, pickCasier } from './shelves.js';
+import { sectorPicker } from './sectors.js';
 
 export function partFormView({ id }, query) {
   const existing = id ? repo.part(id) : null;
@@ -19,15 +19,11 @@ export function partFormView({ id }, query) {
     ? structuredClone(existing)
     : {
         name: '',
-        category: draft?.criteria.category || '',
+        sectorId: draft?.criteria.sectorId || (query.secteur && repo.sector(query.secteur) ? query.secteur : ''),
         refs: draft?.criteria.ref || '',
         description: '',
         notes: '',
-        attrs: {
-          color: '',
-          material: draft?.criteria.material || '',
-          dims: draft?.criteria.dims || '',
-        },
+        attrs: { dims: draft?.criteria.dims || '' },
         locations: query.casier ? [{ casierId: query.casier, qty: 1, spot: '' }] : [],
         minQty: 0,
         machineIds: query.machine ? [query.machine] : draft?.criteria.machineId ? [draft.criteria.machineId] : [],
@@ -66,13 +62,8 @@ export function partFormView({ id }, query) {
     const file = await pickFile('image/*', { capture: camera });
     if (!file) return;
     try {
-      const { full, thumb: t, color } = await processImage(file);
+      const { full, thumb: t } = await processImage(file);
       photos.push({ full, thumb: t });
-      if (!part.attrs.color && color && color.share > 0.35) {
-        part.attrs.color = color.id;
-        colorChips.set(color.id);
-        toast(`Couleur détectée : ${COLORS.find((c) => c.id === color.id)?.label}. Corrigez si besoin.`);
-      }
       drawPhotos();
     } catch {
       toast('Cette image n’a pas pu être lue');
@@ -82,9 +73,8 @@ export function partFormView({ id }, query) {
 
   /* ----- Champs simples ----- */
   const name = h('input', { type: 'text', value: part.name, required: true, autocomplete: 'off', placeholder: 'Ex. : Roulement de broche' });
-  const categories = [...new Set([...repo.categories(), ...DEFAULT_CATEGORIES])];
-  const category = h('input', { type: 'text', value: part.category || '', list: 'cat-list', autocomplete: 'off', placeholder: 'Ex. : Roulement' });
-  const catList = h('datalist', { id: 'cat-list' }, categories.map((c) => h('option', { value: c })));
+  if (part.sectorId && !repo.sector(part.sectorId)) part.sectorId = '';
+  const sectors = sectorPicker(part.sectorId, (v) => (part.sectorId = v));
   const refs = h('textarea', { value: part.refs || '', rows: 3, placeholder: '6204-2RS\nSKF 6204\nInscription moulée : 4471', autocapitalize: 'characters', spellcheck: false });
   const description = h('input', { type: 'text', value: part.description || '', placeholder: 'Ex. : côté poulie, derrière le carter', autocomplete: 'off' });
   const dims = h('input', { type: 'text', value: part.attrs.dims || '', placeholder: 'Ex. : Ø47 x Ø20 x 14 mm', autocomplete: 'off' });
@@ -92,9 +82,6 @@ export function partFormView({ id }, query) {
   let minQty = Number(part.minQty) || 0;
   const minStep = stepper(minQty, { min: 0, onChange: (v) => (minQty = v), label: 'Seuil d’alerte' });
   const obsolete = h('input', { type: 'checkbox', checked: !!part.obsolete, id: 'f-obsolete' });
-
-  const colorChips = chipGroup(COLORS, part.attrs.color || '', (v) => (part.attrs.color = v), { swatch: true, label: 'Couleur' });
-  const materialChips = chipGroup(MATERIALS, part.attrs.material || '', (v) => (part.attrs.material = v), { label: 'Matière' });
 
   /* ----- Emplacements ----- */
   const locBox = h('div', { class: 'stack-sm' });
@@ -210,7 +197,7 @@ export function partFormView({ id }, query) {
     const merged = {
       ...part,
       name: nm,
-      category: category.value.trim(),
+      sectorId: part.sectorId || '',
       refs: refs.value.trim(),
       description: description.value.trim(),
       notes: notes.value.trim(),
@@ -242,13 +229,12 @@ export function partFormView({ id }, query) {
     h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Photos'), strip,
       h('p', { class: 'hint' }, 'Pièce entière sur fond uni, puis gros plan sur les inscriptions. ', h('a', { href: '#/guide-photo' }, 'Conseils photo'))),
     field('Nom *', name),
-    field('Type de pièce', category), catList,
+    h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Secteur'), sectors,
+      h('p', { class: 'hint' }, 'Liste à compléter vous-même, ici ou dans Plus → Secteurs.')),
     field('Références', refs, 'Une par ligne : référence fabricant, inscriptions gravées, numéro sur le schéma… Même partielles.'),
     h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Rangement'), locBox),
     field('Seuil d’alerte', minStep, 'La pièce passe « à commander » quand le stock descend à ce nombre. À 0 : seulement quand il n’en reste plus.'),
     h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Machines compatibles'), machineBox),
-    h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Couleur'), colorChips),
-    h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Matière'), materialChips),
     field('Dimensions', dims, 'Les mesures servent à retrouver une pièce cassée : tolérance de 5 à 15 %.'),
     field('Position sur la machine', description),
     h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Où commander'), srcBox),

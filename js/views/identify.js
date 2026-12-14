@@ -1,5 +1,5 @@
 // Assistant d'identification : la personne décrit la pièce qu'elle a en main
-// (inscriptions, machine, type, mesures, matière, mots-clés), l'appli classe
+// (inscriptions, machine, secteur, mesures, mots-clés), l'appli classe
 // les fiches et montre les candidats avec leur casier et la photo de la fiche.
 // Pas de reconnaissance d'image : on vérifie à l'œil et par les références.
 
@@ -8,7 +8,6 @@ import { repo } from '../repo.js';
 import { topbar, casierTag, stockPill, orderPill } from '../components.js';
 import { thumb } from '../photo.js';
 import { identify } from '../core/search.js';
-import { MATERIALS } from '../core/vocab.js';
 import { totalQty } from '../core/stock.js';
 import { splitRefs } from '../core/text.js';
 import { rerender } from '../router.js';
@@ -16,7 +15,7 @@ import { takeOutSheet } from './stock-sheets.js';
 
 /* L'état survit à la navigation : on peut ouvrir un candidat puis revenir. */
 const session = {
-  criteria: { machineId: '', category: '', material: '', ref: '', dims: '', text: '' },
+  criteria: { machineId: '', sectorId: '', ref: '', dims: '', text: '' },
   showAll: false,
 };
 const indexCache = new Map();
@@ -38,6 +37,7 @@ export function identifyView(_params, query) {
     session.criteria.machineId = query.machine;
   }
   const c = session.criteria;
+  if (c.sectorId && !repo.sector(c.sectorId)) c.sectorId = ''; // secteur retiré entre-temps
   const parts = repo.parts();
 
   const resultsHost = h('div', { id: 'resultats' });
@@ -75,9 +75,8 @@ export function identifyView(_params, query) {
 
   const machines = repo.machines();
   const machineChips = chipGroup(machines.map((m) => ({ id: m.id, label: m.name })), c.machineId, set('machineId'), { label: 'Machine' });
-  const cats = repo.categories();
-  const catChips = chipGroup(cats.map((x) => ({ id: x, label: x })), c.category, set('category'), { label: 'Type' });
-  const matChips = chipGroup(MATERIALS, c.material, set('material'), { label: 'Matière' });
+  const sectors = repo.sectors();
+  const sectorChips = chipGroup(sectors.map((s) => ({ id: s.id, label: s.name })), c.sectorId, set('sectorId'), { label: 'Secteur' });
 
   const textInput = (key, attrs) => {
     let t;
@@ -102,10 +101,9 @@ export function identifyView(_params, query) {
     step(++n, 'Inscriptions lisibles', 'ref', textInput('ref', { placeholder: 'Ex. : 6204, A42, 4471…', autocapitalize: 'characters', 'aria-label': 'Référence ou inscription' }),
       'Même un morceau. Les caractères usés ou mal lus (0/O, 1/I) sont tolérés.'),
     machines.length ? step(++n, 'Démontée de quelle machine ?', 'machineId', h('div', { class: 'chips' }, machineChips)) : null,
-    cats.length ? step(++n, 'Type de pièce', 'category', catChips) : null,
+    sectors.length ? step(++n, 'Secteur', 'sectorId', sectorChips) : null,
     step(++n, 'Mesures', 'dims', textInput('dims', { placeholder: 'Ex. : 47 x 14', inputmode: 'text', 'aria-label': 'Dimensions mesurées' }),
       'Au pied à coulisse, en mm. Plusieurs cotes séparées par des espaces ou des « x ».'),
-    step(++n, 'Matière', 'material', matChips),
     step(++n, 'Autres indices', 'text', textInput('text', { placeholder: 'Mots-clés : poulie, carter, 24 V…', 'aria-label': 'Mots-clés' }))
   );
 
@@ -140,7 +138,7 @@ export function identifyView(_params, query) {
       ),
       results.length
         ? h('div', { class: 'stack' }, shown.map((r, i) => candidateCard(r, i)))
-        : emptyState('Rien ne correspond', 'Retirez un critère dont vous n’êtes pas sûr (type, matière, mesures). Si la pièce n’a pas encore de fiche, créez-la.', null),
+        : emptyState('Rien ne correspond', 'Retirez un critère dont vous n’êtes pas sûr (machine, secteur, mesures). Si la pièce n’a pas encore de fiche, créez-la.', null),
       h('div', { class: 'row-actions', style: { marginTop: '16px' } },
         h('a', { class: 'btn', href: '#/piece/nouvelle?depuis=identification' }, icon('plus'), 'Pas dans la liste : créer la fiche')
       )

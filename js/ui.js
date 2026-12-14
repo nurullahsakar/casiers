@@ -62,6 +62,8 @@ const ICONS = {
   ruler: '<path d="m3.5 15.5 12-12 5 5-12 12z"/><path d="m7 12 1.5 1.5M9.5 9.5 12 12M12 7l1.5 1.5"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.3"/>',
   grid: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+  tag: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.5"/>',
+  print: '<path d="M7 9V4h10v5"/><rect x="3.5" y="9" width="17" height="8" rx="1.5"/><path d="M7 14h10v6H7z"/>',
 };
 
 export function icon(name, cls = '') {
@@ -166,7 +168,7 @@ export function stepper(value, { min = 0, max = 9999, onChange, label = 'Quantit
 }
 
 /** Groupe de puces à choix unique (re-toucher la puce active la désélectionne). */
-export function chipGroup(options, value, onChange, { allowNone = true, swatch = false, label } = {}) {
+export function chipGroup(options, value, onChange, { allowNone = true, label } = {}) {
   const group = h('div', { class: 'chips', role: 'group', 'aria-label': label });
   let current = value;
   const render = () => {
@@ -182,7 +184,6 @@ export function chipGroup(options, value, onChange, { allowNone = true, swatch =
             onChange(current);
           },
         },
-        swatch ? h('span', { class: ['swatch', o.hex === 'transparent' && 'swatch-clear'], style: { background: o.hex === 'transparent' ? '' : o.hex } }) : null,
         o.label)
       )
     );

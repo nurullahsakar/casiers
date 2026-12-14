@@ -37,7 +37,7 @@ export function orderPill(part) {
 
 export function partRow(part, { extra, href } = {}) {
   const firstRef = splitRefs(part.refs)[0];
-  const sub = [part.category, firstRef].filter(Boolean).join(' – ');
+  const sub = [repo.sector(part.sectorId)?.name, firstRef].filter(Boolean).join(' – ');
   return h('a', { class: 'row', href: href || `#/piece/${part.id}` },
     thumb(part.photoIds?.[0], { size: 'md' }),
     h('div', { class: 'row-main' },

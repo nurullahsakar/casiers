@@ -29,6 +29,7 @@ export function casiersView(_params, query) {
           h('p', { class: 'hint', style: { marginTop: '-6px', marginBottom: '10px' } }, shelfSummary(letter, occ)),
           shelfFront(letter, { occ }),
           codeLegend(letter),
+          h('a', { class: 'btn btn-sm', href: `#/etiquettes?etagere=${letter}`, style: { marginTop: '12px' } }, icon('print'), 'Imprimer les étiquettes'),
         ], { action: h('a', { href: `#/etagere/${letter}` }, 'Régler') })
       : null
   );
@@ -93,7 +94,8 @@ export async function casierView({ id }) {
     shelfFront(casier.shelf, { size: 'compact', highlight: new Set([id]) }),
     h('div', { class: 'row-actions', style: { marginTop: '16px' } },
       h('a', { class: 'btn btn-primary', href: `#/piece/nouvelle?casier=${id}` }, icon('plus'), 'Ajouter une pièce ici'),
-      parts.length ? h('a', { class: 'btn', href: `#/casier/${id}/inventaire` }, icon('check'), 'Recompter') : null
+      parts.length ? h('a', { class: 'btn', href: `#/casier/${id}/inventaire` }, icon('check'), 'Recompter') : null,
+      h('a', { class: 'btn', href: `#/etiquettes?casier=${id}` }, icon('print'), 'Étiquettes')
     ),
     section(parts.length ? plural(parts.length, 'référence', 'références') : null,
       parts.length

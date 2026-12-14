@@ -12,35 +12,37 @@ const MACHINES = [
   { key: 'pompe', name: 'Pompe de relevage', location: 'Sous-sol' },
 ];
 
+const SECTORS = { usinage: 'Usinage', menuis: 'Menuiserie', util: 'Utilités' };
+
 const SUPPLIERS = [
   { key: 'roul', name: 'Roulements & Transmission', phone: '01 23 45 67 89', email: 'commandes@example.com', website: 'https://example.com', customerNo: 'C-20418', notes: 'Franco de port dès 150 €.' },
   { key: 'elec', name: 'Comptoir Électrique', phone: '01 98 76 54 32', email: 'pro@example.org', website: 'https://example.org' },
   { key: 'quinc', name: 'Quincaillerie du centre', phone: '01 11 22 33 44' },
 ];
 
-// [nom, type, réfs, casier (1 à 10, réparti sur les étagères):qté, seuil, machines, couleur, matière, dims, fournisseur, réf fournisseur, prix, dessin]
+// [nom, secteur, réfs, casier (1 à 10, réparti sur les étagères):qté, seuil, machines, couleur du dessin, dims, fournisseur, réf fournisseur, prix, dessin]
 const PARTS = [
-  ['Roulement de broche', 'Roulement', '6204-2RS\nSKF 6204', [[3, 4]], 2, ['tour'], 'metal', 'metal', 'Ø47 x Ø20 x 14', 'roul', 'RT-6204-2RS', 6.9, 'bearing'],
-  ['Roulement de poulie', 'Roulement', '6205 ZZ', [[3, 1]], 2, ['comp'], 'metal', 'metal', 'Ø52 x Ø25 x 15', 'roul', 'RT-6205-ZZ', 7.5, 'bearing'],
-  ['Roulement de volant', 'Roulement', '6203-2RS', [[3, 0]], 1, ['scie'], 'metal', 'metal', 'Ø40 x Ø17 x 12', 'roul', 'RT-6203', 5.4, 'bearing'],
-  ['Courroie moteur', 'Courroie', 'A42\n13 x 1070 Li', [[1, 2]], 1, ['comp'], 'noir', 'caoutchouc', '13 x 1070', 'roul', 'TR-A42', 11.2, 'belt'],
-  ['Courroie de broche', 'Courroie', 'SPZ 912', [[1, 1], [6, 1]], 1, ['tour'], 'noir', 'caoutchouc', '10 x 912', 'roul', 'TR-SPZ912', 9.8, 'belt'],
-  ['Lame de scie 2950', 'Lame', '2950 x 13 x 0,65 – 6 dents', [[10, 2]], 1, ['scie'], 'metal', 'metal', '2950 x 13 x 0.65', 'quinc', '', 24, 'blade'],
-  ['Fusible 6,3 A temporisé', 'Fusible', 'T6.3AL250V\n5x20', [[2, 7]], 3, ['comp', 'perceuse'], 'transparent', 'verre', '5 x 20', 'elec', 'FU-5X20-T63', 0.6, 'fuse'],
-  ['Fusible 10 A', 'Fusible', '10x38 gG 10A', [[2, 2]], 1, ['tour'], 'blanc', 'ceramique', '10 x 38', 'elec', 'FU-1038-10', 1.9, 'fuse'],
-  ['Relais 24 V', 'Relais', 'RXM2AB2BD\n24VDC 2RT', [[2, 1]], 0, ['tour'], 'transparent', 'electronique', '27 x 21 x 35', 'elec', 'RL-24-2RT', 14.5, 'relay'],
-  ['Contacteur moteur', 'Contacteur', 'LC1D09 – bobine 230 V', [[2, 0]], 1, ['comp'], 'gris', 'plastique', '45 x 77 x 86', 'elec', 'CT-D09-230', 38, 'relay'],
-  ['Pressostat', 'Capteur', 'MDR 3 – 8 bar', [[4, 1]], 0, ['comp'], 'gris', 'plastique', '', 'elec', '', 42, 'relay'],
-  ['Clapet anti-retour 3/8"', 'Raccord / tuyau', '3/8 BSP', [[4, 2]], 1, ['comp'], 'laiton', 'metal', 'Ø3/8 – 17', 'quinc', '', 8.5, 'valve'],
-  ['Joint torique de vanne', 'Joint', 'OR 22 x 3', [[5, 12]], 5, ['pompe', 'comp'], 'noir', 'caoutchouc', 'Ø22 x 3', 'quinc', '', 0.3, 'oring'],
-  ['Joint de carter', 'Joint', 'Inscription moulée 4471', [[5, 1]], 0, ['pompe'], 'rouge', 'caoutchouc', '120 x 80', 'quinc', '', 6, 'oring'],
-  ['Flotteur de pompe', 'Interrupteur', 'Flotteur 10 m câble', [[7, 1]], 0, ['pompe'], 'bleu', 'plastique', '', 'elec', '', 19, 'switch'],
-  ['Interrupteur marche/arrêt', 'Interrupteur', 'KJD17 – 16A 250V', [[7, 3]], 1, ['perceuse', 'scie'], 'rouge', 'plastique', '30 x 22', 'elec', 'IN-KJD17', 4.2, 'switch'],
-  ['Ressort de rappel', 'Ressort', 'Fil 1,2 – L 45', [[8, 6]], 2, ['perceuse'], 'metal', 'metal', 'Ø12 x 45', 'quinc', '', 0.9, 'spring'],
-  ['Engrenage de boîte', 'Engrenage', 'Z32 m1,5 – inscription 32-15', [[9, 1]], 0, ['tour'], 'metal', 'metal', 'Ø51 x 12', '', '', null, 'gear'],
-  ['Filtre à air', 'Filtre', 'FA-100', [[6, 0]], 1, ['comp'], 'blanc', 'tissu', 'Ø95 x 40', 'quinc', 'FA100', 7.9, 'filter'],
-  ['Charbons moteur', 'Moteur', '6 x 10 x 16 – paire', [[8, 2]], 1, ['perceuse'], 'noir', 'mixte', '6 x 10 x 16', 'elec', 'CH-61016', 6.5, 'brush'],
-  ['Vis de bridage M8', 'Visserie', 'M8 x 30 – 8.8', [[9, 20]], 10, ['tour', 'perceuse'], 'metal', 'metal', '8 x 30', 'quinc', '', 0.15, 'screw'],
+  ['Roulement de broche', 'usinage', '6204-2RS\nSKF 6204', [[3, 4]], 2, ['tour'], 'metal', 'Ø47 x Ø20 x 14', 'roul', 'RT-6204-2RS', 6.9, 'bearing'],
+  ['Roulement de poulie', 'util', '6205 ZZ', [[3, 1]], 2, ['comp'], 'metal', 'Ø52 x Ø25 x 15', 'roul', 'RT-6205-ZZ', 7.5, 'bearing'],
+  ['Roulement de volant', 'menuis', '6203-2RS', [[3, 0]], 1, ['scie'], 'metal', 'Ø40 x Ø17 x 12', 'roul', 'RT-6203', 5.4, 'bearing'],
+  ['Courroie moteur', 'util', 'A42\n13 x 1070 Li', [[1, 2]], 1, ['comp'], 'noir', '13 x 1070', 'roul', 'TR-A42', 11.2, 'belt'],
+  ['Courroie de broche', 'usinage', 'SPZ 912', [[1, 1], [6, 1]], 1, ['tour'], 'noir', '10 x 912', 'roul', 'TR-SPZ912', 9.8, 'belt'],
+  ['Lame de scie 2950', 'menuis', '2950 x 13 x 0,65 – 6 dents', [[10, 2]], 1, ['scie'], 'metal', '2950 x 13 x 0.65', 'quinc', '', 24, 'blade'],
+  ['Fusible 6,3 A temporisé', 'util', 'T6.3AL250V\n5x20', [[2, 7]], 3, ['comp', 'perceuse'], 'transparent', '5 x 20', 'elec', 'FU-5X20-T63', 0.6, 'fuse'],
+  ['Fusible 10 A', 'usinage', '10x38 gG 10A', [[2, 2]], 1, ['tour'], 'blanc', '10 x 38', 'elec', 'FU-1038-10', 1.9, 'fuse'],
+  ['Relais 24 V', 'usinage', 'RXM2AB2BD\n24VDC 2RT', [[2, 1]], 0, ['tour'], 'transparent', '27 x 21 x 35', 'elec', 'RL-24-2RT', 14.5, 'relay'],
+  ['Contacteur moteur', 'util', 'LC1D09 – bobine 230 V', [[2, 0]], 1, ['comp'], 'gris', '45 x 77 x 86', 'elec', 'CT-D09-230', 38, 'relay'],
+  ['Pressostat', 'util', 'MDR 3 – 8 bar', [[4, 1]], 0, ['comp'], 'gris', '', 'elec', '', 42, 'relay'],
+  ['Clapet anti-retour 3/8"', 'util', '3/8 BSP', [[4, 2]], 1, ['comp'], 'laiton', 'Ø3/8 – 17', 'quinc', '', 8.5, 'valve'],
+  ['Joint torique de vanne', 'util', 'OR 22 x 3', [[5, 12]], 5, ['pompe', 'comp'], 'noir', 'Ø22 x 3', 'quinc', '', 0.3, 'oring'],
+  ['Joint de carter', 'util', 'Inscription moulée 4471', [[5, 1]], 0, ['pompe'], 'rouge', '120 x 80', 'quinc', '', 6, 'oring'],
+  ['Flotteur de pompe', 'util', 'Flotteur 10 m câble', [[7, 1]], 0, ['pompe'], 'bleu', '', 'elec', '', 19, 'switch'],
+  ['Interrupteur marche/arrêt', 'usinage', 'KJD17 – 16A 250V', [[7, 3]], 1, ['perceuse', 'scie'], 'rouge', '30 x 22', 'elec', 'IN-KJD17', 4.2, 'switch'],
+  ['Ressort de rappel', 'usinage', 'Fil 1,2 – L 45', [[8, 6]], 2, ['perceuse'], 'metal', 'Ø12 x 45', 'quinc', '', 0.9, 'spring'],
+  ['Engrenage de boîte', 'usinage', 'Z32 m1,5 – inscription 32-15', [[9, 1]], 0, ['tour'], 'metal', 'Ø51 x 12', '', '', null, 'gear'],
+  ['Filtre à air', 'util', 'FA-100', [[6, 0]], 1, ['comp'], 'blanc', 'Ø95 x 40', 'quinc', 'FA100', 7.9, 'filter'],
+  ['Charbons moteur', 'usinage', '6 x 10 x 16 – paire', [[8, 2]], 1, ['perceuse'], 'noir', '6 x 10 x 16', 'elec', 'CH-61016', 6.5, 'brush'],
+  ['Vis de bridage M8', '', 'M8 x 30 – 8.8', [[9, 20]], 10, ['tour', 'perceuse'], 'metal', '8 x 30', 'quinc', '', 0.15, 'screw'],
 ];
 
 const COLORS = {
@@ -148,7 +150,10 @@ export async function loadDemo() {
   await repo.saveCasier({ id: casierFor(5).id, label: 'Joints' });
 
   const drawn = new Map();
-  for (const [name, category, refs, locs, minQty, machines, color, material, dims, sup, supRef, price, kind] of PARTS) {
+  const sectorIds = {};
+  for (const [key, name] of Object.entries(SECTORS)) sectorIds[key] = (await repo.addSector(name)).id;
+
+  for (const [name, sector, refs, locs, minQty, machines, color, dims, sup, supRef, price, kind] of PARTS) {
     const key = `${kind}:${color}`;
     if (!drawn.has(key)) {
       const blob = await drawPart(kind, color);
@@ -159,11 +164,11 @@ export async function loadDemo() {
     await repo.savePart({
       id: uid(),
       name,
-      category,
+      sectorId: sectorIds[sector] || '',
       refs,
       description: '',
       notes: '',
-      attrs: { color, material, dims },
+      attrs: { dims },
       locations: locs.map(([n, qty]) => ({ casierId: casierFor(n).id, qty, spot: '' })),
       minQty,
       machineIds: machines.map((k) => machineIds[k]),
